@@ -81,3 +81,16 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
   3. Refined desktop `<header>` into bespoke Sadu concentric circle seal + hairline underline tabs, and converted `MemoCard` into a 3-column broadsheet dossier separated by logical sand hairlines (`page.tsx`, `MemoCard.tsx`).
 - **Before → After Screenshots & Matrix:** Matched pairs captured at [relentless_iter3_after](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/relentless_iter3_after) and [relentless_iter4_after](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/relentless_iter4_after) (`sub44MobileCount: 0`, `overflowX <= 0`, `console_errors: []`, `headerHeight: 69px` desktop; moved desert footprints to CSS `@keyframes atharFootprint` in `globals.css`/`SaduPatterns.tsx` for compositor-only motion; Lighthouse Desktop `Perf 100 / A11y 100 / BP 100 / CLS 0.001 / TBT 0ms`, Mobile `Perf 98 / A11y 100 / BP 100 / CLS 0.029 / TBT 140ms`).
 
+---
+## Iteration 5 (`WeaveTimeline` Judge-Signature Upgrade & 60fps 3/12/50-Version Benchmark)
+- **What Changed (`WeaveTimeline.tsx`, `i18n/index.ts`, `en.json`, `ar.json`, `globals.css`):**
+  1. **Threads weave in smoothly:** Replaced JS Framer Motion path tweens with normalized `pathLength={100}` CSS staggered draw animations (`@keyframes atharWeaveDraw` in `globals.css`) + `Replay weave` button (`weaveReplaySeq`) isolated inside `WeaveThreadsSvg` (`React.memo`).
+  2. **Knots glow on hover / focus / scrub:** Added radial terracotta/gold and emerald/gold glowing halo overlay (`data-knot-glow="active"`) positioned dynamically without mutating any SVG curve paths (`0` SVG path re-renders).
+  3. **Smooth 60fps scrub through time:** Uncontrolled range scrubber mutates `shuttleRef` and `scrollRef.scrollLeft` directly via `requestAnimationFrame` while only updating `activeNodeIdx` on discrete snapshot boundaries; added `DATE_FORMATTER_CACHE` in `i18n/index.ts` and `MemoVersionSlot` to eliminate inline-closure re-renders (`19 fps / 53.3ms → 60 fps / 16.7ms` at `50` versions).
+  4. **`Follow the footprints` guide:** Interactive chronological storyteller panel with clickable footprint stepping stones, contextual origin/steady/changed commentary, `Prev`, `Next`, `Auto-step` (disabled under `prefers-reduced-motion`), and `Next change` jump CTA.
+- **Measured 60fps Results ([weave_60fps_report.json](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/weave_60fps_audit/weave_60fps_report.json)):**
+  - `3 versions`: `avgFps: 60`, `avgFrameMs: 16.7`, `p95FrameMs: 16.8`, `maxFrameMs: 16.9`, `framesOver33ms: 0`
+  - `12 versions`: `avgFps: 60`, `avgFrameMs: 16.7`, `p95FrameMs: 16.9`, `maxFrameMs: 17.0`, `framesOver33ms: 0`
+  - `50 versions`: `avgFps: 60`, `avgFrameMs: 16.7`, `p95FrameMs: 17.0`, `maxFrameMs: 17.3`, `framesOver33ms: 0`
+  - **Regression Matrix (`1440px`, `390px`, `360px`):** `sub44MobileCount: 0`, `overflowX <= 0`, `missingLabelsCount: 0`, `console_errors: []`, `page_errors: []`.
+

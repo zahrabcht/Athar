@@ -11,6 +11,30 @@ export type ThemeMode = "light" | "dark";
 
 const ARABIC_INDIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 
+const DATE_FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
+
+function getCachedFormatter(lang: UILanguage, calendar: CalendarSystem): Intl.DateTimeFormat {
+  const key = `${lang}_${calendar}`;
+  let fmt = DATE_FORMATTER_CACHE.get(key);
+  if (!fmt) {
+    const locale =
+      lang === "ar"
+        ? `ar-SA-u-ca-${calendar}-nu-latn`
+        : `en-GB-u-ca-${calendar}-nu-latn`;
+    fmt = new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "UTC",
+    });
+    DATE_FORMATTER_CACHE.set(key, fmt);
+  }
+  return fmt;
+}
+
 /** Convert Western digits 0-9 into Arabic-Indic ٠-٩ when enabled by the user. */
 export function formatDigits(value: string | number, mode: NumeralMode): string {
   const str = String(value);
@@ -37,19 +61,7 @@ export function formatAtharDate(
     }
     const dt = new Date(normalized);
     if (Number.isNaN(dt.getTime())) return formatDigits(iso, numerals);
-    const locale =
-      lang === "ar"
-        ? `ar-SA-u-ca-${calendar}-nu-latn`
-        : `en-GB-u-ca-${calendar}-nu-latn`;
-    const formatted = new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "UTC",
-    }).format(dt);
+    const formatted = getCachedFormatter(lang, calendar).format(dt);
     const tzLabel = lang === "ar" ? "ت.ع" : "UTC";
     return formatDigits(`${formatted} ${tzLabel}`, numerals);
   } catch {
