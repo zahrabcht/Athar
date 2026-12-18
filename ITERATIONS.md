@@ -94,3 +94,22 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
   - `50 versions`: `avgFps: 60`, `avgFrameMs: 16.7`, `p95FrameMs: 17.0`, `maxFrameMs: 17.3`, `framesOver33ms: 0`
   - **Regression Matrix (`1440px`, `390px`, `360px`):** `sub44MobileCount: 0`, `overflowX <= 0`, `missingLabelsCount: 0`, `console_errors: []`, `page_errors: []`.
 
+---
+## Iteration 6 (Adversarial QA Testing & Automated Regression Suite)
+- **Adversarial Bugs Found & Captured Before Fixing ([adversarial_before](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/adversarial_before)):**
+  1. `bug_01_5000_char_422.png`: Submitting a 5,000-character mixed Arabic + URL claim returned a raw `HTTP 422 (Unprocessable Entity)` error because `InvestigateRequest.input_text` capped at `max_length=4000`, `api.ts` skipped array Pydantic `detail` messages, and the UI had no visible character limit guidance.
+  2. `bug_02_invisible_chars.png`: Zero-width and directional control characters passed `.trim().length >= 3` checks on the client and backend, enabling `Verify now` and triggering unnecessary loading/inference.
+  3. `bug_03_stale_probe_race_verified.png`: An in-flight `/api/archive/probe` response resolved after the user cleared the URL and typed plain Arabic text, rendering a stale `Archived snapshots found` notice underneath non-URL text input.
+  4. `bug_04_slow_load_lang_switch.png` & `bug_04_slow_504_no_cancel_ar.png`: Slow investigations had no Cancel control to abort in-flight requests, and English `diagnostics.discovery_notes` bullet items inside Arabic RTL were directionally scrambled.
+  5. `bug_05_offline_ar_raw_error_verified.png`: Disconnecting network in Arabic leaked the raw English browser message `"Failed to fetch"` inside the Arabic alert banner, lacked a proactive offline banner, and did not track Saved Trace retries cleanly.
+  6. Proxy fallback typo in `frontend/src/app/api/[...path]/route.ts` referenced `127.0.0.1:8000` instead of `${BACKEND_URL}`.
+- **Fixes Applied (`schemas.py`, `pipeline.py`, `route.ts`, `api.ts`, `atharApi.ts`, `WeaveLoading.tsx`, `ClaimInput.tsx`, `page.tsx`, `en.json`, `ar.json`):**
+  - Raised `InvestigateRequest.input_text` to `max_length=12000` (`ArchiveProbeRequest.url` to `max_length=4096`), added `@field_validator("input_text")` stripping `_INVISIBLE_FORMAT_RE`, and bounded Stage 1 prompt slice cleanly in `pipeline.py`.
+  - Added client `stripInvisibleChars`, `{trimmed} / 12000` counter, localized inline hints (`hero.overLimitHint`, `hero.invisibleOnlyHint`), and `AbortController` cancellation on `probeAvailability`, `WeaveLoading` (`onCancel`), and page-level requests.
+  - Added live `online`/`offline` listeners with non-blocking offline banner + DEMO CTA, localized network error translation (`formatActionError`), array `detail` parsing in `parseErrorDetail`, `lastFailedActionRef` retry tracking, and `<ul dir="auto">` / `<li dir="auto">` isolation for `diagnostics.discovery_notes`.
+- **Automated Regression Suites & Post-Fix Verification ([adversarial_after](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/adversarial_after)):**
+  - Backend: `backend/tests/test_adversarial_edge_cases.py` (`pytest tests -v`: `30 passed`).
+  - Frontend: `frontend/tests/adversarial.regression.mjs` via `npm run test:regression` (`PASS: All frontend adversarial regression assertions passed.`).
+  - Verified post-fix captures `fixed_01_invisible_rejected.png` through `fixed_06_loading_cancel_ar.png` with zero console errors or page exceptions.
+
+

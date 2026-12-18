@@ -17,7 +17,13 @@ const WEAVE_ROWS = [
 /**
  * Sadu-loom row-by-row weaving loading screen (replaces generic spinner).
  */
-export function WeaveLoading({ lang }: { lang: UILanguage }) {
+export function WeaveLoading({
+  lang,
+  onCancel,
+}: {
+  lang: UILanguage;
+  onCancel?: () => void;
+}) {
   const t = dictionaries[lang];
   const prefersReduced = useReducedMotion();
   const [stepIdx, setStepIdx] = useState(0);
@@ -111,6 +117,18 @@ export function WeaveLoading({ lang }: { lang: UILanguage }) {
           );
         })}
       </div>
+
+      {onCancel && (
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--color-alert)] hover:text-[var(--text-primary)] transition cursor-pointer"
+          >
+            {t.loading.cancel}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

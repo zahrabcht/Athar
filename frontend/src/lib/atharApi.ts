@@ -33,10 +33,10 @@ export interface InvestigateParams {
 
 export interface AtharApiClient {
   readonly isMock: boolean;
-  probeAvailability(url: string): Promise<ArchiveAvailabilityProbe>;
-  investigate(params: InvestigateParams): Promise<InvestigationResult>;
-  listInvestigations(): Promise<InvestigationSummary[]>;
-  getInvestigation(id: string): Promise<InvestigationResult>;
+  probeAvailability(url: string, signal?: AbortSignal): Promise<ArchiveAvailabilityProbe>;
+  investigate(params: InvestigateParams, signal?: AbortSignal): Promise<InvestigationResult>;
+  listInvestigations(signal?: AbortSignal): Promise<InvestigationSummary[]>;
+  getInvestigation(id: string, signal?: AbortSignal): Promise<InvestigationResult>;
   deleteInvestigation(id: string): Promise<void>;
   getDiagnostics(): Promise<DiagnosticsResponse>;
   runEval(useLiveGroq?: boolean, limit?: number): Promise<EvalReport>;

@@ -56,10 +56,14 @@ async def _understand_input_with_groq(
         "and note any ambiguities.\n"
         "If the input is a claim, extract its atomic claim, named entities, dates, numbers, bilingual search queries, and ambiguities."
     )
+    bounded_input = req.input_text
+    if len(bounded_input) > 3500:
+        bounded_input = f"{bounded_input[:3500]}\n[Truncated for normalization; original length: {len(req.input_text)} chars]"
+
     user_prompt = (
         f"Input Type: {input_type}\n"
         f"Detected Script: {detect_language(req.input_text)}\n"
-        f"Raw Input:\n{req.input_text}"
+        f"Raw Input:\n{bounded_input}"
     )
 
     parsed, telemetry = await groq_service.complete_structured(

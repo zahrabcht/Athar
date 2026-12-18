@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Literal
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+_INVISIBLE_FORMAT_RE = re.compile(r"[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]+")
 
 
 LanguageCode = Literal["ar", "en", "mixed", "unknown"]
@@ -38,16 +42,24 @@ SignificanceLevel = Literal["high", "medium", "low"]
 class InvestigateRequest(BaseModel):
     """User submission to ATHAR AI (article URL, Arabic claim, or English claim)."""
 
-    input_text: str = Field(..., min_length=3, max_length=4000)
+    input_text: str = Field(..., min_length=3, max_length=12000)
     ui_language: Literal["en", "ar"] = "en"
     max_snapshots: int = Field(default=6, ge=2, le=10)
     candidate_urls: list[str] = Field(default_factory=list, max_length=5)
+
+    @field_validator("input_text")
+    @classmethod
+    def validate_visible_input_text(cls, value: str) -> str:
+        stripped = _INVISIBLE_FORMAT_RE.sub("", value).strip()
+        if len(stripped) < 3:
+            raise ValueError("Input must contain at least 3 visible non-whitespace characters.")
+        return stripped
 
 
 class ArchiveProbeRequest(BaseModel):
     """Request to probe live Wayback CDX availability for a URL without running full diff."""
 
-    url: str = Field(..., min_length=4, max_length=2048)
+    url: str = Field(..., min_length=4, max_length=4096)
 
 
 class NormalizedInput(BaseModel):

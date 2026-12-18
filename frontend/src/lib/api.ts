@@ -10,29 +10,42 @@ import {
 async function parseErrorDetail(res: Response): Promise<string> {
   try {
     const data = await res.json();
-    if (typeof data?.detail === "string") return data.detail;
+    if (typeof data?.detail === "string" && data.detail.trim()) return data.detail;
+    if (Array.isArray(data?.detail) && data.detail.length > 0) {
+      const msgs = data.detail
+        .map((item: { msg?: string; loc?: unknown[] }) => item?.msg || "")
+        .filter(Boolean);
+      if (msgs.length > 0) return msgs.join(" · ");
+    }
   } catch {
-    // ignore
+    // ignore non-JSON upstream errors
   }
   return `HTTP ${res.status} (${res.statusText})`;
 }
 
-export async function probeArchiveAvailability(url: string): Promise<ArchiveAvailabilityProbe> {
+export async function probeArchiveAvailability(
+  url: string,
+  signal?: AbortSignal
+): Promise<ArchiveAvailabilityProbe> {
   const res = await fetch("/api/archive/probe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url }),
+    signal,
   });
   if (!res.ok) throw new Error(await parseErrorDetail(res));
   return res.json();
 }
 
-export async function runInvestigation(params: {
-  input_text: string;
-  ui_language: UILanguage;
-  max_snapshots?: number;
-  candidate_urls?: string[];
-}): Promise<InvestigationResult> {
+export async function runInvestigation(
+  params: {
+    input_text: string;
+    ui_language: UILanguage;
+    max_snapshots?: number;
+    candidate_urls?: string[];
+  },
+  signal?: AbortSignal
+): Promise<InvestigationResult> {
   const res = await fetch("/api/investigate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -42,19 +55,26 @@ export async function runInvestigation(params: {
       max_snapshots: params.max_snapshots ?? 6,
       candidate_urls: params.candidate_urls ?? [],
     }),
+    signal,
   });
   if (!res.ok) throw new Error(await parseErrorDetail(res));
   return res.json();
 }
 
-export async function fetchInvestigations(): Promise<InvestigationSummary[]> {
-  const res = await fetch("/api/investigations?limit=25", { cache: "no-store" });
+export async function fetchInvestigations(signal?: AbortSignal): Promise<InvestigationSummary[]> {
+  const res = await fetch("/api/investigations?limit=25", { cache: "no-store", signal });
   if (!res.ok) throw new Error(await parseErrorDetail(res));
   return res.json();
 }
 
-export async function fetchInvestigationById(id: string): Promise<InvestigationResult> {
-  const res = await fetch(`/api/investigations/${encodeURIComponent(id)}`, { cache: "no-store" });
+export async function fetchInvestigationById(
+  id: string,
+  signal?: AbortSignal
+): Promise<InvestigationResult> {
+  const res = await fetch(`/api/investigations/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+    signal,
+  });
   if (!res.ok) throw new Error(await parseErrorDetail(res));
   return res.json();
 }

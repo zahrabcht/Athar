@@ -37,10 +37,13 @@
     "emptyRecent": "No traces yet. Paste a real news URL above or preview the clearly labeled demo sample.",
     "livePresets": "Try real archived articles",
     "demoButton": "Preview DEMO / تجريبي sample",
-    "demoBanner": "DEMO / تجريبي — Sample data illustrating the Saudi non-oil exports case, not live archive search."
+    "demoBanner": "DEMO / تجريبي — Sample data illustrating the Saudi non-oil exports case, not live archive search.",
+    "overLimitHint": "Input exceeds the 12,000-character limit. Shorten the text before checking.",
+    "invisibleOnlyHint": "Enter at least 3 visible characters."
   },
   "loading": {
     "title": "Weaving the story timeline",
+    "cancel": "Cancel check",
     "steps": [
       "Finding versions…",
       "Matching copies…",
@@ -126,7 +129,11 @@
     "retry": "Try again",
     "dismiss": "Dismiss",
     "timeoutHint": "The archive source or language model took too long to respond. You can safely retry in a moment.",
-    "networkErrorHint": "Could not reach the ATHAR AI backend service. Check your connection or local server status."
+    "networkErrorHint": "Could not reach the ATHAR AI backend service. Check your connection or local server status.",
+    "offlineBannerTitle": "You appear to be offline",
+    "offlineBannerBody": "Live archive lookups and Groq analysis need a connection, or you can inspect the labeled offline DEMO sample.",
+    "offlineError": "Your browser is offline. Reconnect to check live archives, or preview the DEMO / تجريبي sample.",
+    "networkErrorLocalized": "Unable to reach the ATHAR AI server. Verify your network connection and retry."
   },
   "changeTypes": {
     "numeric_change": "Number change",

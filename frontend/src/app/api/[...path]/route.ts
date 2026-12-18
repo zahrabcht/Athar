@@ -42,7 +42,7 @@ async function proxyRequest(
     });
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Backend API unreachable at 127.0.0.1:8000";
+      err instanceof Error ? err.message : `Backend API unreachable at ${BACKEND_URL}`;
     return NextResponse.json({ detail: message }, { status: 502 });
   }
 }

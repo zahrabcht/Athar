@@ -42,6 +42,14 @@ interface ClaimInputProps {
   onSelectSaved: (id: string) => void;
   onDeleteSaved: (id: string) => void;
   onLaunchDemo: () => void;
+  isOffline?: boolean;
+}
+
+const INVISIBLE_FORMAT_RE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+const MAX_INPUT_CHARS = 12000;
+
+function stripInvisibleChars(val: string): string {
+  return val.replace(INVISIBLE_FORMAT_RE, "").trim();
 }
 
 /**
@@ -62,34 +70,45 @@ export function ClaimInput({
   onSelectSaved,
   onDeleteSaved,
   onLaunchDemo,
+  isOffline = false,
 }: ClaimInputProps) {
   const t = dictionaries[lang];
   const [showCandidates, setShowCandidates] = useState(false);
   const [probe, setProbe] = useState<ArchiveAvailabilityProbe | null>(null);
   const [probing, setProbing] = useState(false);
 
-  const trimmed = inputText.trim();
+  const trimmed = stripInvisibleChars(inputText);
+  const hasInvisibleOnly = inputText.trim().length > 0 && trimmed.length < 3;
+  const isOverLimit = trimmed.length > MAX_INPUT_CHARS;
+  const isValidInput = trimmed.length >= 3 && !isOverLimit;
   const isUrl = /^https?:\/\/.+/i.test(trimmed);
 
-  // Live archive availability check when user pastes a URL
+  // Abort-safe live archive availability check when user pastes a URL
   useEffect(() => {
-    if (!isUrl || trimmed.length < 12) {
+    if (!isUrl || trimmed.length < 12 || trimmed.length > 4096 || isOffline) {
       setProbe(null);
+      setProbing(false);
       return;
     }
+    let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setProbing(true);
       try {
-        const res = await atharApi.probeAvailability(trimmed);
-        setProbe(res);
+        const res = await atharApi.probeAvailability(trimmed, controller.signal);
+        if (!cancelled) setProbe(res);
       } catch {
-        setProbe(null);
+        if (!cancelled) setProbe(null);
       } finally {
-        setProbing(false);
+        if (!cancelled) setProbing(false);
       }
     }, 650);
-    return () => clearTimeout(timer);
-  }, [trimmed, isUrl]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmed, isUrl, isOffline]);
 
   return (
     <div className="space-y-9">
@@ -127,13 +146,19 @@ export function ClaimInput({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !isSubmitting && trimmed.length >= 3) {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !isSubmitting && isValidInput) {
                   onSubmit();
                 }
               }}
               placeholder={t.hero.placeholder}
               className="w-full resize-none bg-transparent px-1.5 py-1 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-lg"
             />
+
+            {(isOverLimit || hasInvisibleOnly) && (
+              <p className="mt-1.5 px-1.5 text-xs font-medium text-[var(--color-alert)]" role="status">
+                {isOverLimit ? t.hero.overLimitHint : t.hero.invisibleOnlyHint}
+              </p>
+            )}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-sand)] pt-3.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -153,14 +178,18 @@ export function ClaimInput({
                   </button>
                 )}
 
-                <span className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
-                  {formatDigits(inputText.length, numerals)}
+                <span
+                  className={`font-mono-code tabular-nums text-[11px] ${
+                    isOverLimit ? "font-semibold text-[var(--color-alert)]" : "text-[var(--text-muted)]"
+                  }`}
+                >
+                  {formatDigits(trimmed.length, numerals)} / {formatDigits(MAX_INPUT_CHARS, numerals)}
                 </span>
               </div>
 
               <button
                 type="button"
-                disabled={isSubmitting || trimmed.length < 3}
+                disabled={isSubmitting || !isValidInput}
                 onClick={onSubmit}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-contrast)] hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45 transition cursor-pointer"
               >

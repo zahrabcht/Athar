@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MotionConfig } from "framer-motion";
-import { AlertTriangle, ArrowLeft, Calendar, Hash, Layers, ShieldAlert } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Calendar, Hash, Layers, ShieldAlert, WifiOff } from "lucide-react";
 import { ClaimInput } from "@/components/ClaimInput";
 import { DiffSlider } from "@/components/DiffSlider";
 import { DiagnosticsPanel } from "@/components/EvalAndDiagnostics";
@@ -46,11 +46,27 @@ export default function AtharApp() {
   const [selectedSnapBId, setSelectedSnapBId] = useState("");
   const [selectedChangeId, setSelectedChangeId] = useState("");
   const [confirmedChangeIds, setConfirmedChangeIds] = useState<Record<string, boolean>>({});
+  const [isOffline, setIsOffline] = useState(false);
 
   const mainRef = useRef<HTMLElement>(null);
   const prevScreenRef = useRef<ScreenId>("home");
+  const activeAbortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef<number>(0);
+  const lastFailedActionRef = useRef<(() => void) | null>(null);
 
   const t = dictionaries[lang];
+
+  // Track live browser online/offline state for proactive UX banner & localized errors
+  useEffect(() => {
+    const syncOnline = () => setIsOffline(typeof navigator !== "undefined" ? !navigator.onLine : false);
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+    };
+  }, []);
 
   // Preserve keyboard focus inside main content when switching views so unmounted buttons do not drop focus to body
   useEffect(() => {
@@ -102,45 +118,115 @@ export default function AtharApp() {
     setScreen(targetScreen);
   };
 
+  const formatActionError = (err: unknown): string => {
+    const raw = err instanceof Error ? err.message : "";
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return t.states.offlineError;
+    }
+    if (/failed to fetch|networkerror|load failed|err_internet_disconnected|network request failed/i.test(raw)) {
+      return t.states.networkErrorLocalized;
+    }
+    return raw || t.states.networkErrorLocalized;
+  };
+
+  const handleCancelInFlight = () => {
+    requestSeqRef.current += 1;
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+    setIsSubmitting(false);
+    setAccelerating(false);
+    setScreen("home");
+  };
+
   const handleSubmit = async () => {
     setErrorMsg("");
+    lastFailedActionRef.current = () => {
+      void handleSubmit();
+    };
+    const cleaned = inputText.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").trim();
+    if (cleaned.length < 3 || cleaned.length > 12000) {
+      return;
+    }
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setErrorMsg(t.states.offlineError);
+      return;
+    }
+
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    const seq = ++requestSeqRef.current;
+
     setAccelerating(true);
     // Let desert footprints visibly accelerate briefly before entering weaving screen
-    const weaveTimer = setTimeout(() => setIsSubmitting(true), 260);
+    const weaveTimer = setTimeout(() => {
+      if (seq === requestSeqRef.current) setIsSubmitting(true);
+    }, 260);
     try {
       const candidateUrls = candidateUrlsText
         .split(/\r?\n/)
         .map((s) => s.trim())
         .filter(Boolean);
-      const res = await atharApi.investigate({
-        input_text: inputText,
-        ui_language: lang,
-        max_snapshots: 6,
-        candidate_urls: candidateUrls,
-      });
+      const res = await atharApi.investigate(
+        {
+          input_text: cleaned,
+          ui_language: lang,
+          max_snapshots: 6,
+          candidate_urls: candidateUrls,
+        },
+        controller.signal
+      );
+      if (seq !== requestSeqRef.current) return;
+      lastFailedActionRef.current = null;
       bindInvestigation(res, "results");
       await loadHistory();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not complete request.");
+      if (seq !== requestSeqRef.current) return;
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setErrorMsg(formatActionError(err));
       setScreen("home");
     } finally {
       clearTimeout(weaveTimer);
-      setIsSubmitting(false);
-      setAccelerating(false);
+      if (seq === requestSeqRef.current) {
+        setIsSubmitting(false);
+        setAccelerating(false);
+        activeAbortRef.current = null;
+      }
     }
   };
 
   const handleSelectSaved = async (id: string) => {
     setErrorMsg("");
+    lastFailedActionRef.current = () => {
+      void handleSelectSaved(id);
+    };
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setErrorMsg(t.states.offlineError);
+      return;
+    }
+
+    activeAbortRef.current?.abort();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    const seq = ++requestSeqRef.current;
+
     setIsSubmitting(true);
     try {
-      const full = await atharApi.getInvestigation(id);
+      const full = await atharApi.getInvestigation(id, controller.signal);
+      if (seq !== requestSeqRef.current) return;
+      lastFailedActionRef.current = null;
       setInputText(full.input_text);
       bindInvestigation(full, "results");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to open trace.");
+      if (seq !== requestSeqRef.current) return;
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setErrorMsg(formatActionError(err));
+      setScreen("home");
     } finally {
-      setIsSubmitting(false);
+      if (seq === requestSeqRef.current) {
+        setIsSubmitting(false);
+        activeAbortRef.current = null;
+      }
     }
   };
 
@@ -359,6 +445,29 @@ export default function AtharApp() {
           </div>
         )}
 
+        {/* Explicit Offline Status Banner with Safe DEMO Fallback */}
+        {isOffline && (
+          <div
+            role="status"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[var(--color-gold)] bg-[var(--color-gold-soft)] px-4 py-3 text-xs text-[var(--text-primary)]"
+          >
+            <div className="flex items-start gap-2.5 min-w-0 flex-1">
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-alert)]" aria-hidden="true" />
+              <div>
+                <p className="font-bold">{t.states.offlineBannerTitle}</p>
+                <p className="mt-0.5 text-[var(--text-secondary)]">{t.states.offlineBannerBody}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLaunchDemo}
+              className="min-h-[44px] sm:min-h-[36px] shrink-0 rounded-[10px] border border-[var(--color-gold)] bg-[var(--bg-surface)] px-3.5 font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] cursor-pointer"
+            >
+              {t.hero.demoButton}
+            </button>
+          </div>
+        )}
+
         {/* Respectful Error Banner */}
         {errorMsg && (
           <div
@@ -368,7 +477,9 @@ export default function AtharApp() {
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-alert)]" />
             <div className="min-w-0 flex-1">
               <p className="font-bold">{t.states.errorTitle}</p>
-              <p className="mt-0.5 break-words text-xs text-[var(--text-secondary)]">{errorMsg}</p>
+              <p className="mt-0.5 break-words text-xs text-[var(--text-secondary)]" dir="auto">
+                {errorMsg}
+              </p>
               {/timeout|timed out|504|502|408/i.test(errorMsg) ? (
                 <p className="mt-1 text-[11px] text-[var(--text-muted)]">{t.states.timeoutHint}</p>
               ) : /fetch|network|unreachable|connection/i.test(errorMsg) ? (
@@ -376,10 +487,10 @@ export default function AtharApp() {
               ) : null}
             </div>
             <div className="flex items-center gap-2">
-              {inputText.trim().length >= 3 && (
+              {lastFailedActionRef.current && (
                 <button
                   type="button"
-                  onClick={() => handleSubmit()}
+                  onClick={() => lastFailedActionRef.current?.()}
                   className="min-h-[44px] sm:min-h-[36px] rounded-[10px] bg-[var(--color-primary)] px-3 text-xs font-semibold text-[var(--color-primary-contrast)] cursor-pointer"
                 >
                   {t.states.retry}
@@ -397,7 +508,7 @@ export default function AtharApp() {
         )}
 
         {isSubmitting ? (
-          <WeaveLoading lang={lang} />
+          <WeaveLoading lang={lang} onCancel={handleCancelInFlight} />
         ) : screen === "diagnostics" ? (
           <div className="space-y-4">
             <button
@@ -426,6 +537,7 @@ export default function AtharApp() {
             onSelectSaved={handleSelectSaved}
             onDeleteSaved={handleDeleteSaved}
             onLaunchDemo={handleLaunchDemo}
+            isOffline={isOffline}
           />
         ) : activeInvestigation.status === "no_archives_found" ? (
           /* Respectful "No Earlier Version Found" State */
@@ -446,11 +558,16 @@ export default function AtharApp() {
               <p className="text-xs text-[var(--text-muted)]">{t.states.noEarlierHint}</p>
 
               {activeInvestigation.diagnostics.discovery_notes.length > 0 && (
-                <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-3 text-start font-mono-code text-[11px] text-[var(--text-secondary)]">
+                <ul
+                  dir="auto"
+                  className="list-disc space-y-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-3 ps-7 text-start font-mono-code text-[11px] text-[var(--text-secondary)]"
+                >
                   {activeInvestigation.diagnostics.discovery_notes.map((n, idx) => (
-                    <div key={idx}>• {n}</div>
+                    <li key={idx} dir="auto">
+                      {n}
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
 
               <div className="pt-2">
