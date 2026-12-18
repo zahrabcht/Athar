@@ -252,6 +252,19 @@ export function DiffSlider({
 
   return (
     <section aria-label={t.comparison.title} className="space-y-5">
+      {/* Section Heading Landmark */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="h-3 w-3 shrink-0 rotate-45 border border-[var(--color-gold)] bg-[var(--color-gold-soft)]"
+            aria-hidden="true"
+          />
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)]">
+            {t.comparison.title}
+          </h2>
+        </div>
+      </div>
+
       {/* Toolbar: Snapshot selector + Mode toggle */}
       <div className="athar-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap items-center gap-3 text-xs">

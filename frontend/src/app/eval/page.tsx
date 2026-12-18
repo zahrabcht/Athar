@@ -31,6 +31,7 @@ export default function EvalRoutePage() {
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = lang;
+    document.cookie = `athar_lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
     try {
       window.localStorage.setItem("athar_lang", lang);
     } catch {
@@ -40,6 +41,7 @@ export default function EvalRoutePage() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    document.cookie = `athar_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
     try {
       window.localStorage.setItem("athar_theme", theme);
     } catch {

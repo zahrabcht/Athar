@@ -346,18 +346,9 @@ export function ClaimInput({
                     ? t.hero.statusArchived
                     : t.hero.statusNoArchives;
                 return (
-                  <div
+                  <article
                     key={item.investigation_id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onSelectSaved(item.investigation_id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onSelectSaved(item.investigation_id);
-                      }
-                    }}
-                    className={`athar-card group flex flex-col justify-between border-s-2 p-4 text-start hover:border-[var(--color-primary)] transition cursor-pointer ${
+                    className={`athar-card relative group flex flex-col justify-between border-s-2 p-4 text-start hover:border-[var(--color-primary)] focus-within:border-[var(--color-primary)] transition ${
                       hasChanges
                         ? "border-s-[var(--color-gold)]"
                         : hasSnaps
@@ -366,30 +357,34 @@ export function ClaimInput({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            hasChanges
-                              ? "bg-[var(--color-primary-soft)] text-[var(--color-primary)]"
-                              : hasSnaps
-                                ? "bg-[var(--color-gold-soft)] text-[var(--color-gold-text)]"
-                                : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
-                          }`}
-                        >
-                          {statusLabel}
-                        </span>
-                        <p className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)]" dir="auto">
-                          {item.title_preview || item.input_text}
-                        </p>
-                      </div>
+                      <button
+                        type="button"
+                        data-saved-trace-open=""
+                        onClick={() => onSelectSaved(item.investigation_id)}
+                        className="min-w-0 flex-1 min-h-[44px] text-start cursor-pointer after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                      >
+                        <div className="space-y-1.5">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              hasChanges
+                                ? "bg-[var(--color-primary-soft)] text-[var(--color-primary)]"
+                                : hasSnaps
+                                  ? "bg-[var(--color-gold-soft)] text-[var(--color-gold-text)]"
+                                  : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                            }`}
+                          >
+                            {statusLabel}
+                          </span>
+                          <p className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)]" dir="auto">
+                            {item.title_preview || item.input_text}
+                          </p>
+                        </div>
+                      </button>
                       <button
                         type="button"
                         aria-label={t.hero.deleteSaved}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteSaved(item.investigation_id);
-                        }}
-                        className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
+                        onClick={() => onDeleteSaved(item.investigation_id)}
+                        className="relative z-10 inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -407,7 +402,7 @@ export function ClaimInput({
                         {t.hero.shiftsWord} · {formatDigits(item.snapshot_count, numerals)} {t.hero.copiesWord}
                       </span>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
           </div>

@@ -169,6 +169,41 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
   2. Eliminate `localStorage` `EN → AR` hydration CLS flash (`0.392` → `0`) by setting `lang`/`dir`/`theme` synchronously before first paint (inline/cookie sync).
   3. Add visible `<h2>` section heading on `Comparison` (`DiffSlider.tsx`).
 
+---
+## Iteration 1 (Check 10 Fixes — Nested Interactive, Zero-CLS AR SSR & Comparison `<h2>`)
+- **3 Issues Picked (Check 10 Priority Order):**
+  1. `axe-core` `nested-interactive` (`serious`, `3` nodes) in `ClaimInput.tsx` Saved Traces cards.
+  2. Post-hydration `EN → AR` flip flash on reload (`CLS 0.392` Desktop / `0.372` Mobile, Production Perf `82`).
+  3. Missing visible `<h2>` heading landmark on `Comparison` (`DiffSlider.tsx`) and redundant label in `AtharApp.tsx`.
+- **Changes Applied (`frontend/src/lib/prefs.ts`, `frontend/src/app/layout.tsx`, `frontend/src/app/page.tsx`, `frontend/src/components/AtharApp.tsx`, `frontend/src/app/eval/page.tsx`, `frontend/src/components/ClaimInput.tsx`, `frontend/src/components/DiffSlider.tsx`, `frontend/tests/adversarial.regression.mjs`):**
+  1. Replaced `<div role="button">` wrapping the Delete button in `ClaimInput.tsx` with `<article>` containing sibling `<button type="button" data-saved-trace-open="" className="... after:absolute after:inset-0 ...">` and sibling `<button type="button" className="relative z-10 ...">`.
+  2. Added cookie-backed preference parsing (`lib/prefs.ts`) synced with `localStorage` and read server-side via `await cookies()` in `app/layout.tsx` and `app/page.tsx` plus an inline pre-paint `<head>` fallback script so `lang`, `dir`, `data-theme`, and body typography render accurately before first paint.
+  3. Added a real `<h2>` (`t.comparison.title`) with diamond accent inside `DiffSlider.tsx` and removed the duplicate secondary label beside the Back button in `AtharApp.tsx`.
+- **Production Measurements & Verification (`npm run build && npm run start` -> `screens/iter-1`, `reports/iter-1`):**
+  - `axe-core`: **`0` violations across all 24 states** (`3 → 0` serious `nested-interactive` nodes; `totalAxeViolations: 0`, `consoleErrors: []`, `pageErrors: []`, `failedRequests: []`).
+  - `npm run test:regression`: **`PASS: All frontend adversarial regression assertions passed.`**
+  - Production Lighthouse:
+    - Home Desktop EN (`navigation`): **Perf 100 / A11y 100 / BP 100 / SEO 100**, `FCP/LCP 0.3 s`, `TBT 0 ms`, `CLS 0.001`.
+    - Home Desktop **AR reload** (`navigation`): **Perf `82 → 100`**, **`CLS 0.392 → 0.003`**, `FCP/LCP 0.3 s`, `TBT 0 ms`.
+    - Home Mobile EN (`navigation`): **Perf 98 / A11y 100**, `FCP/LCP 1.1 s`, `TBT 180 ms`, `CLS 0`.
+    - Home Mobile **AR reload** (`navigation`): **Perf `82 → 100`**, **`CLS 0.372 → 0.022`**, `FCP/LCP 1.1 s`, `TBT 10 ms`.
+    - Results (`timespan`/`snapshot`): Desktop **Perf 100 / CLS 0.035 / A11y 100**; Mobile **Perf 97 / CLS 0.084 / TBT 50 ms / A11y 100**.
+    - Comparison (`timespan`/`snapshot`): Desktop **Perf 100 / CLS 0 / A11y 100**; Mobile **Perf 100 / CLS 0 / A11y 100**.
+- **Scores (Before → After, Average `6.75 → 7.71`):**
+  1. Saudi identity: `7.0 → 7.0` (`±0.0`; Sadu weave outside Home & `<main>` edge focus ring untouched)
+  2. Signature interaction (`WeaveTimeline`): `6.5 → 6.5` (`±0.0`; `WeaveTimeline` still pushed down to `top: 685/900` Desktop [results_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/results_1440_en_light.png) & `top: 1209/844` Mobile [results_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/results_390_en_light.png) with unexplained radial glow halo)
+  3. Arabic / RTL correctness: `7.0 → 8.3` (`+1.3`; instant RTL SSR paint eliminates `EN → AR` flash on [home_390_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/home_390_ar_dark.png) with `CLS 0.003` Desktop / `0.022` Mobile; minor ASCII badges like `0–17` char offset order remain in [comparison_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/comparison_1440_ar_dark.png))
+  4. Trust UX: `7.0 → 7.0` (`±0.0`; reviewer confirmation state not persisted yet)
+  5. Clarity: `6.5 → 7.5` (`+1.0`; real `<h2>` heading visible on Comparison in [comparison_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/comparison_390_en_light.png) & [comparison_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/comparison_1440_ar_dark.png); redundant Top Back label removed)
+  6. Motion polish: `7.0 → 7.2` (`+0.2`; post-paint LTR→RTL jump eliminated, though `<main>` focus outline & mobile Results `CLS 0.084` remain)
+  7. Accessibility: `5.5 → 8.5` (`+3.0`, **re-checked & justified:** resolved both serious baseline blockers — `axe-core` `3 → 0` violations across all 24 states in [axe-and-console-report.json](file:///c:/Users/H0020462/Documents/test/reports/iter-1/axe-and-console-report.json), real `<h2>` landmark added on Comparison, `100/100` Lighthouse Accessibility across every flow step, `0` sub-44px mobile touch targets; still held at `8.5` due to `<main tabIndex={-1}>` painting a 2px vertical `:focus-visible` outline in [home_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/home_1440_en_light.png) & [comparison_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/comparison_1440_ar_dark.png))
+  8. Mobile (`360px`/`390px`): `6.5 → 6.8` (`+0.3`; Comparison `<h2>` & `sub44Count: 0` / `overflowX: 0`, but Results timeline sits at `top: 1209 / 844` on `390×844` [results_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-1/results_390_en_light.png))
+  9. Performance — Production: `7.5 → 9.0` (`+1.5`; AR reload Perf `82 → 100` Desktop & Mobile, `CLS 0.003`/`0.022`; held at `9.0` until `Results`/`Comparison` get standalone addressable routes for direct `navigation`-mode benchmarks)
+  10. Robustness: `7.0 → 7.3` (`+0.3`; `0` console/page/network errors & regression test updated; URL/history routing & persisted confirmations queued for Iter 3)
+- **What Failed / Reverted:** None (`0` regressions; `screens/iter-1` & `reports/iter-1` clean).
+- **Next Target (Iteration 2 — Signature Interaction):** Elevate `WeaveTimeline` above `MemoCard` so the woven threads & knots render **above the fold on `Results` at `390×844` and `1440×900`**, and remove/explain the unexplained floating radial glow halo.
+
+
 
 
 

@@ -269,7 +269,7 @@ async function run() {
     await sleep(300);
     const offlineBannerVisible = await client.ev("/غير متصل/.test(document.body.innerText)");
     assert.equal(offlineBannerVisible, true, "Proactive Arabic offline notice banner must appear");
-    await client.ev("Array.from(document.querySelectorAll('div[role=\"button\"]'))[0]?.click()");
+    await client.ev("Array.from(document.querySelectorAll('button[data-saved-trace-open]'))[0]?.click()");
     await sleep(600);
     const arOfflineAlert = await client.ev("document.querySelector('[role=\"alert\"]')?.innerText || ''");
     assert.equal(/Failed to fetch/i.test(arOfflineAlert), false, "Must NEVER leak raw English 'Failed to fetch' into Arabic alert");
