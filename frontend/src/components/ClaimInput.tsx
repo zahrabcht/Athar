@@ -246,8 +246,9 @@ export function ClaimInput({
                     {t.hero.probeAvailable} ({formatDigits(probe.capture_count, numerals)})
                     {probe.earliest_capture_iso && (
                       <span className="ms-2 font-mono-code text-[11px] text-[var(--text-secondary)]">
-                        {formatAtharDate(probe.earliest_capture_iso, lang, calendar, numerals)} →{" "}
-                        {formatAtharDate(probe.latest_capture_iso, lang, calendar, numerals)}
+                        <bdi>{formatAtharDate(probe.earliest_capture_iso, lang, calendar, numerals)}</bdi>{" "}
+                        <span className="inline-block rtl:-scale-x-100" aria-hidden="true">→</span>{" "}
+                        <bdi>{formatAtharDate(probe.latest_capture_iso, lang, calendar, numerals)}</bdi>
                       </span>
                     )}
                   </span>
@@ -263,7 +264,7 @@ export function ClaimInput({
                     {t.hero.probeReady}
                   </span>
                 )}
-                <span>WAYBACK + MEMENTO</span>
+                <span>{t.hero.archiveSources}</span>
               </span>
             </div>
           )}
@@ -274,11 +275,17 @@ export function ClaimInput({
               <span className="text-[var(--text-secondary)]">{t.hero.livePresets}:</span>
               {[
                 {
-                  label: "Saudi Vision 2030 (EN)",
+                  label:
+                    lang === "ar"
+                      ? "رؤية السعودية 2030 (إنجليزي)"
+                      : "Saudi Vision 2030 (EN)",
                   url: "https://en.wikipedia.org/wiki/Saudi_Vision_2030",
                 },
                 {
-                  label: "رؤية السعودية 2030 (AR)",
+                  label:
+                    lang === "ar"
+                      ? "رؤية السعودية 2030 (عربي)"
+                      : "رؤية السعودية 2030 (AR)",
                   url: "https://ar.wikipedia.org/wiki/%D8%B1%D8%A4%D9%8A%D8%A9_%D8%A7%D9%84%D8%B3%D8%B9%D9%88%D8%AF%D9%8A%D8%A9_2030",
                 },
               ].map((preset) => (

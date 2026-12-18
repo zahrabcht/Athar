@@ -1112,6 +1112,8 @@ export function WeaveTimeline({
                   <ConfidenceBadge
                     score={previewChange.evidence_quality.computed_score}
                     status={previewChange.verification_status}
+                    quality={previewChange.evidence_quality}
+                    showChecks
                     lang={lang}
                     numerals={numerals}
                   />

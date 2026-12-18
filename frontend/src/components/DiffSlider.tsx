@@ -471,6 +471,8 @@ export function DiffSlider({
                 <ConfidenceBadge
                   score={activeChange.evidence_quality.computed_score}
                   status={activeChange.verification_status}
+                  quality={activeChange.evidence_quality}
+                  showChecks
                   lang={lang}
                   numerals={numerals}
                 />
@@ -507,9 +509,12 @@ export function DiffSlider({
                     <span className="font-semibold uppercase tracking-wider text-[var(--color-alert)]">
                       {t.comparison.beforeLabel}
                     </span>
-                    <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
-                      {t.comparison.charsRange} {formatDigits(activeChange.before_offset_start, numerals)}–
-                      {formatDigits(activeChange.before_offset_end, numerals)}
+                    <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                      {t.comparison.charsRange}{" "}
+                      <bdi dir="ltr" className="inline-block tabular-nums">
+                        {formatDigits(activeChange.before_offset_start, numerals)}–
+                        {formatDigits(activeChange.before_offset_end, numerals)}
+                      </bdi>
                     </span>
                   </div>
                   <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">
@@ -527,9 +532,12 @@ export function DiffSlider({
                     <span className="font-semibold uppercase tracking-wider text-[var(--color-primary)]">
                       {t.comparison.afterLabel}
                     </span>
-                    <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
-                      {t.comparison.charsRange} {formatDigits(activeChange.after_offset_start, numerals)}–
-                      {formatDigits(activeChange.after_offset_end, numerals)}
+                    <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                      {t.comparison.charsRange}{" "}
+                      <bdi dir="ltr" className="inline-block tabular-nums">
+                        {formatDigits(activeChange.after_offset_start, numerals)}–
+                        {formatDigits(activeChange.after_offset_end, numerals)}
+                      </bdi>
                     </span>
                   </div>
                   <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">

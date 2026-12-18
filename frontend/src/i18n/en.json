@@ -31,6 +31,7 @@
     "attachUrls": "Attach candidate article links",
     "candidateLabel": "Optional article URLs to trace for this claim (one per line)",
     "probeChecking": "Checking live archives (Wayback CDX & Memento)...",
+    "archiveSources": "WAYBACK + MEMENTO",
     "probeAvailable": "Archived snapshots found",
     "probeUnavailable": "No archived snapshots found for this URL yet",
     "recentTitle": "Saved Traces",
@@ -136,7 +137,16 @@
     "footer": "The tool shows, you decide",
     "verified": "Verified trace",
     "needsHumanCheck": "Needs human check",
-    "confidence": "Evidence confidence"
+    "confidence": "Evidence confidence",
+    "passedOf": "checks verified",
+    "checks": {
+      "quoteA": "Quote A",
+      "quoteB": "Quote B",
+      "offsets": "Offsets",
+      "provenance": "Source",
+      "consistent": "Diff",
+      "audit": "Audit"
+    }
   },
   "states": {
     "noEarlierTitle": "No earlier version found",

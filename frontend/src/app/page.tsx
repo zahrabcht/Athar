@@ -19,6 +19,17 @@ interface HomePageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
+function slimInvestigationForSSR(inv: InvestigationResult): InvestigationResult {
+  return {
+    ...inv,
+    snapshots: inv.snapshots.map((snap) => ({
+      ...snap,
+      body_text: "",
+      normalized_body_for_matching: "",
+    })),
+  };
+}
+
 export default async function HomePage({ searchParams }: HomePageProps) {
   const cookieStore = await cookies();
 
@@ -39,7 +50,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       initialRoute.id === "demo" ||
       initialRoute.id === "demo_saudi_non_oil_exports"
     ) {
-      initialInvestigation = buildDemoInvestigation(initialPrefs.lang);
+      initialInvestigation = slimInvestigationForSSR(
+        buildDemoInvestigation(initialPrefs.lang)
+      );
     } else {
       try {
         const res = await fetch(
@@ -50,7 +63,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           }
         );
         if (res.ok) {
-          initialInvestigation = (await res.json()) as InvestigationResult;
+          initialInvestigation = slimInvestigationForSSR(
+            (await res.json()) as InvestigationResult
+          );
         }
       } catch {
         // Degrade safely below if backend is temporarily unreachable

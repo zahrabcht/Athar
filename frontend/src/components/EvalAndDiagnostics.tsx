@@ -207,7 +207,7 @@ export function EvalPanel({
                 className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
-                Markdown
+                {isAr ? "تقرير ماركداون" : "Markdown"}
               </button>
             )}
           </div>
@@ -462,9 +462,10 @@ export function DiagnosticsPanel({
               {isAr ? "سجل استدعاءات Groq للتحقيق الحالي" : "Active Investigation Groq Telemetry"}
             </span>
             {!activeInvestigation.is_demo && (
-              <span className="font-mono-code text-[var(--text-secondary)]" dir="ltr">
-                {formatDigits(activeInvestigation.diagnostics.total_tokens, numerals)} tokens ·{" "}
-                {formatDigits(activeInvestigation.diagnostics.total_latency_ms, numerals)} ms
+              <span className="font-mono-code text-[var(--text-secondary)]">
+                {isAr
+                  ? `${formatDigits(activeInvestigation.diagnostics.total_tokens, numerals)} رمزاً · ${formatDigits(activeInvestigation.diagnostics.total_latency_ms, numerals)} م.ث`
+                  : `${formatDigits(activeInvestigation.diagnostics.total_tokens, numerals)} tokens · ${formatDigits(activeInvestigation.diagnostics.total_latency_ms, numerals)} ms`}
               </span>
             )}
           </div>
