@@ -1,7 +1,5 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
-
 /**
  * Abstract Najdi / Sadu geometric background tile (triangles, diamonds, stepped lines).
  * Rendered strictly at 4-6% opacity for calm editorial readability.
@@ -10,7 +8,7 @@ export function SaduBackdrop({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 overflow-hidden [mask-image:radial-gradient(ellipse_92%_85%_at_50%_40%,black_50%,transparent_100%)] ${className}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
       style={{ opacity: "var(--pattern-opacity)" }}
     >
       <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
@@ -78,7 +76,6 @@ export function SaduDivider() {
  * Speeds up smoothly when `accelerating` is true; stays static under prefers-reduced-motion.
  */
 export function DesertFootprintsTrail({ accelerating }: { accelerating: boolean }) {
-  const prefersReduced = useReducedMotion();
   const footprints = [0, 1, 2, 3, 4, 5, 6, 7];
 
   return (
@@ -105,31 +102,18 @@ export function DesertFootprintsTrail({ accelerating }: { accelerating: boolean 
               key={idx}
               transform={`translate(${baseX}, ${y}) rotate(${isUpper ? -6 : 6})`}
             >
-              <motion.g
-                initial={{ opacity: 0.35 }}
-                animate={
-                  prefersReduced
-                    ? { opacity: 0.5 }
-                    : {
-                        opacity: [0.22, 0.78, 0.22],
-                        x: accelerating ? [0, 14, 0] : [0, 3, 0],
-                      }
+              <g
+                className={
+                  accelerating ? "athar-footprint-step athar-footprint-step--fast" : "athar-footprint-step"
                 }
-                transition={
-                  prefersReduced
-                    ? undefined
-                    : {
-                        duration: accelerating ? 0.65 : 2.8,
-                        repeat: Infinity,
-                        delay: idx * (accelerating ? 0.08 : 0.35),
-                        ease: "easeInOut",
-                      }
-                }
+                style={{
+                  animationDelay: `${(idx * (accelerating ? 0.08 : 0.35)).toFixed(2)}s`,
+                }}
               >
                 {/* Minimalist stylized sand footprint */}
                 <ellipse cx="0" cy="0" rx="5.2" ry="3" fill="currentColor" />
                 <ellipse cx="-6.8" cy="0" rx="2.4" ry="2" fill="currentColor" opacity="0.85" />
-              </motion.g>
+              </g>
             </g>
           );
         })}

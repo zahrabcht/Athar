@@ -81,7 +81,29 @@ body {
   border-radius: 9999px;
 }
 
+@keyframes atharFootprint {
+  0%, 100% {
+    opacity: 0.24;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.athar-footprint-step {
+  animation: atharFootprint 2.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.athar-footprint-step--fast {
+  animation: atharFootprint 0.65s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .athar-footprint-step {
+    animation: none !important;
+    opacity: 0.45 !important;
+  }
   *,
   *::before,
   *::after {
