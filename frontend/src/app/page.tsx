@@ -185,18 +185,19 @@ export default function AtharApp() {
               onClick={() => setScreen("home")}
               className="flex min-h-[44px] sm:min-h-[40px] items-center gap-2 text-start cursor-pointer"
             >
-              <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] border border-[var(--color-gold)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
-                <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12,3 20,12 12,21 4,12" stroke="var(--color-gold)" />
-                  <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+              <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[var(--color-gold)]/55 bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
+                <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="1.7">
+                  <polygon points="12,3 21,12 12,21 3,12" stroke="var(--color-gold)" />
+                  <polygon points="12,7 17,12 12,17 7,12" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+                  <circle cx="12" cy="12" r="1.8" fill="var(--color-gold)" stroke="none" />
                 </svg>
               </span>
               <div>
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <span className="font-display text-sm sm:text-base font-bold tracking-wide text-[var(--text-primary)]">
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-sm sm:text-base font-bold tracking-[0.06em] text-[var(--text-primary)]">
                     {t.brand.name}
                   </span>
-                  <span className="text-[var(--text-muted)]">|</span>
+                  <span className="h-3.5 w-px bg-[var(--border-strong)]" aria-hidden="true" />
                   <span className="font-display text-sm sm:text-base font-bold text-[var(--color-primary)]">
                     {t.brand.arabicName}
                   </span>
@@ -215,7 +216,7 @@ export default function AtharApp() {
               }
               aria-label={calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}
               title={calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}
-              className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition cursor-pointer"
             >
               <Calendar className="h-3.5 w-3.5 text-[var(--color-gold-text)]" aria-hidden="true" />
               <span>{calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}</span>
@@ -226,7 +227,7 @@ export default function AtharApp() {
               onClick={() => setNumerals((n) => (n === "western" ? "arabic-indic" : "western"))}
               aria-label={numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}
               title="Toggle numeral system"
-              className="hidden sm:inline-flex min-h-[40px] items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono-code text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-1 rounded-[10px] px-2.5 py-1.5 font-mono-code text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition cursor-pointer"
             >
               <Hash className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
               <span>{numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}</span>
@@ -244,15 +245,15 @@ export default function AtharApp() {
           <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:order-2">
             <nav
               aria-label="Primary navigation"
-              className="flex flex-1 lg:flex-initial items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] p-1 text-xs font-semibold"
+              className="flex flex-1 lg:flex-initial items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] p-1 sm:border-0 sm:bg-transparent sm:p-0 sm:gap-2 text-xs font-semibold"
             >
               <button
                 type="button"
                 onClick={() => setScreen("home")}
-                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[38px] rounded-[9px] px-2.5 sm:px-3 py-1.5 transition cursor-pointer ${
+                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-2.5 sm:px-3 py-1.5 transition cursor-pointer ${
                   screen === "home"
-                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] sm:bg-transparent sm:text-[var(--text-primary)] sm:border-b-2 sm:border-[var(--color-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:border-b-2 sm:border-transparent"
                 }`}
               >
                 {t.nav.home}
@@ -262,10 +263,10 @@ export default function AtharApp() {
                 type="button"
                 disabled={!activeInvestigation}
                 onClick={() => setScreen("results")}
-                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[38px] rounded-[9px] px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                   screen === "results"
-                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] sm:bg-transparent sm:text-[var(--text-primary)] sm:border-b-2 sm:border-[var(--color-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:border-b-2 sm:border-transparent"
                 }`}
               >
                 {t.nav.results}
@@ -275,10 +276,10 @@ export default function AtharApp() {
                 type="button"
                 disabled={!activeInvestigation || activeInvestigation.snapshots.length < 2}
                 onClick={() => setScreen("comparison")}
-                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[38px] rounded-[9px] px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                   screen === "comparison"
-                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] sm:bg-transparent sm:text-[var(--text-primary)] sm:border-b-2 sm:border-[var(--color-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:border-b-2 sm:border-transparent"
                 }`}
               >
                 {t.nav.comparison}
@@ -287,10 +288,10 @@ export default function AtharApp() {
               <button
                 type="button"
                 onClick={() => setScreen("diagnostics")}
-                className={`hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 transition cursor-pointer ${
+                className={`hidden sm:inline-flex min-h-[40px] items-center rounded-none px-3 py-1.5 transition cursor-pointer ${
                   screen === "diagnostics"
-                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    ? "text-[var(--text-primary)] border-b-2 border-[var(--color-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-b-2 border-transparent"
                 }`}
               >
                 {t.nav.diagnostics}
@@ -298,7 +299,7 @@ export default function AtharApp() {
 
               <Link
                 href="/eval"
-                className="hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+                className="hidden sm:inline-flex min-h-[40px] items-center rounded-none border-b-2 border-transparent px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
               >
                 {t.nav.eval}
               </Link>

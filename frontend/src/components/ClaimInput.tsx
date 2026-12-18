@@ -7,9 +7,9 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Compass,
   Link2,
   Search,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -25,7 +25,7 @@ import {
   InvestigationSummary,
   UILanguage,
 } from "@/lib/types";
-import { DesertFootprintsTrail, SaduBackdrop, SaduDivider } from "./SaduPatterns";
+import { DesertFootprintsTrail, SaduBackdrop } from "./SaduPatterns";
 
 interface ClaimInputProps {
   lang: UILanguage;
@@ -92,32 +92,31 @@ export function ClaimInput({
   }, [trimmed, isUrl]);
 
   return (
-    <div className="space-y-8">
-      {/* Hero Card with Sadu Weave & Desert Footprints */}
-      <section className="athar-card relative overflow-hidden px-5 py-8 sm:px-10 sm:py-12">
+    <div className="space-y-9">
+      {/* Open Architectural Editorial Hero (uncluttered canvas with Najdi Sadu ambient weave) */}
+      <section className="relative overflow-hidden border-b border-[var(--border-sand)] pb-8 pt-4 sm:pb-10 sm:pt-8">
         <SaduBackdrop />
-        <DesertFootprintsTrail accelerating={accelerating || isSubmitting} />
 
         <div className="relative z-10 mx-auto max-w-3xl">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--color-gold)]/45 bg-[var(--color-gold-soft)] px-3 py-1 text-[11px] font-semibold tracking-wider text-[var(--text-primary)]">
+          <div className="mb-4 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-gold-text)]">
             <span className="h-2 w-2 rotate-45 bg-[var(--color-gold)]" aria-hidden="true" />
             <span>{t.hero.eyebrow}</span>
           </div>
 
           <h1
-            className={`font-display text-2xl font-bold text-[var(--text-primary)] sm:text-4xl ${
-              lang === "ar" ? "tracking-normal leading-[1.55]" : "tracking-tight leading-tight"
+            className={`font-display text-3xl font-bold text-[var(--text-primary)] sm:text-[2.65rem] ${
+              lang === "ar" ? "tracking-normal leading-[1.45]" : "tracking-[-0.02em] leading-[1.12]"
             }`}
           >
             {t.hero.title}
           </h1>
 
-          <p className="mt-3 max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
+          <p className="mt-3.5 max-w-2xl text-sm text-[var(--text-secondary)] sm:text-[17px] sm:leading-[1.65]">
             {t.hero.subtitle}
           </p>
 
-          {/* Main Command Input */}
-          <div className="mt-6 rounded-[16px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 sm:p-4">
+          {/* Elevated Paper Command Bar */}
+          <div className="mt-7 rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 sm:p-5 transition-colors focus-within:border-[var(--color-gold)]">
             <label htmlFor="athar-claim-input" className="sr-only">
               {t.hero.inputLabel}
             </label>
@@ -133,16 +132,16 @@ export function ClaimInput({
                 }
               }}
               placeholder={t.hero.placeholder}
-              className="w-full resize-none bg-transparent px-2 py-1 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-lg"
+              className="w-full resize-none bg-transparent px-1.5 py-1 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none sm:text-lg"
             />
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-sand)] pt-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-sand)] pt-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 {!isUrl && (
                   <button
                     type="button"
                     onClick={() => setShowCandidates((v) => !v)}
-                    className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--color-gold)] hover:text-[var(--text-primary)] transition cursor-pointer"
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--color-gold)] hover:text-[var(--text-primary)] transition cursor-pointer"
                   >
                     <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.hero.attachUrls}</span>
@@ -154,7 +153,7 @@ export function ClaimInput({
                   </button>
                 )}
 
-                <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                <span className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
                   {formatDigits(inputText.length, numerals)}
                 </span>
               </div>
@@ -163,7 +162,7 @@ export function ClaimInput({
                 type="button"
                 disabled={isSubmitting || trimmed.length < 3}
                 onClick={onSubmit}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-contrast)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 transition cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-primary-contrast)] hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-45 transition cursor-pointer"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
                 <span>{t.hero.verifyNow}</span>
@@ -253,7 +252,7 @@ export function ClaimInput({
                   key={preset.url}
                   type="button"
                   onClick={() => setInputText(preset.url)}
-                  className="min-h-[44px] sm:min-h-[38px] rounded-full border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
                 >
                   {preset.label}
                 </button>
@@ -263,16 +262,16 @@ export function ClaimInput({
             <button
               type="button"
               onClick={onLaunchDemo}
-              className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--color-gold)]/65 bg-[var(--color-gold-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-[10px] border border-[var(--color-gold)]/70 bg-[var(--color-gold-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
             >
-              <Sparkles className="h-3 w-3 text-[var(--color-gold)]" aria-hidden="true" />
+              <Compass className="h-3.5 w-3.5 text-[var(--color-gold-text)]" aria-hidden="true" />
               <span>{t.hero.demoButton}</span>
             </button>
           </div>
+
+          <DesertFootprintsTrail accelerating={accelerating || isSubmitting} />
         </div>
       </section>
-
-      <SaduDivider />
 
       {/* Recent Genuine Saved Traces */}
       <section className="mx-auto min-h-[250px] max-w-4xl">
@@ -303,7 +302,11 @@ export function ClaimInput({
                     onSelectSaved(item.investigation_id);
                   }
                 }}
-                className="athar-card group flex flex-col justify-between p-4 text-start hover:border-[var(--color-primary)] transition cursor-pointer"
+                className={`athar-card group flex flex-col justify-between border-s-2 p-4 text-start hover:border-[var(--color-primary)] transition cursor-pointer ${
+                  item.verified_change_count > 0
+                    ? "border-s-[var(--color-gold)]"
+                    : "border-s-[var(--color-primary)]/40"
+                }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)]" dir="auto">

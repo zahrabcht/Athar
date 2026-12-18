@@ -10,7 +10,7 @@ export function SaduBackdrop({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden [mask-image:radial-gradient(ellipse_92%_85%_at_50%_40%,black_50%,transparent_100%)] ${className}`}
       style={{ opacity: "var(--pattern-opacity)" }}
     >
       <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
@@ -74,7 +74,7 @@ export function SaduDivider() {
 }
 
 /**
- * Subtle line of desert footprints crossing behind the hero input.
+ * Subtle horizon line of desert footprints stepping quietly beneath the command bar.
  * Speeds up smoothly when `accelerating` is true; stays static under prefers-reduced-motion.
  */
 export function DesertFootprintsTrail({ accelerating }: { accelerating: boolean }) {
@@ -84,52 +84,57 @@ export function DesertFootprintsTrail({ accelerating }: { accelerating: boolean 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-center overflow-hidden opacity-25"
+      className="pointer-events-none mt-6 flex items-center gap-3 overflow-hidden opacity-65"
     >
-      <svg viewBox="0 0 560 44" className="h-10 w-full max-w-2xl text-[var(--text-secondary)]">
+      <div className="h-px flex-1 bg-[var(--border-sand)]" />
+      <svg viewBox="0 0 560 44" className="h-9 w-full max-w-md shrink-0 text-[var(--color-gold-text)]">
         <path
-          d="M10 24 Q140 12 280 24 T550 22"
+          d="M10 22 Q140 12 280 22 T550 21"
           fill="none"
           stroke="currentColor"
-          strokeWidth="0.9"
+          strokeWidth="0.85"
           strokeDasharray="3 6"
           opacity="0.45"
         />
         {footprints.map((idx) => {
           const baseX = 36 + idx * 70;
           const isUpper = idx % 2 === 0;
-          const y = isUpper ? 14 : 26;
+          const y = isUpper ? 15 : 28;
           return (
-            <motion.g
+            <g
               key={idx}
-              initial={{ opacity: 0.25 }}
-              animate={
-                prefersReduced
-                  ? { opacity: 0.45 }
-                  : {
-                      opacity: [0.18, 0.72, 0.18],
-                      x: accelerating ? [0, 14, 0] : [0, 3, 0],
-                    }
-              }
-              transition={
-                prefersReduced
-                  ? undefined
-                  : {
-                      duration: accelerating ? 0.65 : 2.8,
-                      repeat: Infinity,
-                      delay: idx * (accelerating ? 0.08 : 0.35),
-                      ease: "easeInOut",
-                    }
-              }
               transform={`translate(${baseX}, ${y}) rotate(${isUpper ? -6 : 6})`}
             >
-              {/* Minimalist stylized sand footprint */}
-              <ellipse cx="0" cy="0" rx="5.5" ry="3.2" fill="currentColor" />
-              <ellipse cx="-7" cy="0" rx="2.6" ry="2.2" fill="currentColor" opacity="0.85" />
-            </motion.g>
+              <motion.g
+                initial={{ opacity: 0.35 }}
+                animate={
+                  prefersReduced
+                    ? { opacity: 0.5 }
+                    : {
+                        opacity: [0.22, 0.78, 0.22],
+                        x: accelerating ? [0, 14, 0] : [0, 3, 0],
+                      }
+                }
+                transition={
+                  prefersReduced
+                    ? undefined
+                    : {
+                        duration: accelerating ? 0.65 : 2.8,
+                        repeat: Infinity,
+                        delay: idx * (accelerating ? 0.08 : 0.35),
+                        ease: "easeInOut",
+                      }
+                }
+              >
+                {/* Minimalist stylized sand footprint */}
+                <ellipse cx="0" cy="0" rx="5.2" ry="3" fill="currentColor" />
+                <ellipse cx="-6.8" cy="0" rx="2.4" ry="2" fill="currentColor" opacity="0.85" />
+              </motion.g>
+            </g>
           );
         })}
       </svg>
+      <div className="h-px flex-1 bg-[var(--border-sand)]" />
     </div>
   );
 }

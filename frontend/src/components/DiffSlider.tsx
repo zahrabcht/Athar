@@ -36,6 +36,85 @@ function detectScriptDir(text: string): "rtl" | "ltr" {
   return /[\u0600-\u06FF]/.test(text) ? "rtl" : "ltr";
 }
 
+function smartJoinWords(words: string[]): string {
+  let out = "";
+  for (const w of words) {
+    if (!out) {
+      out = w;
+    } else if (/^[.,;:?!%)»”’،؛؟]+$/.test(w) || /^'[a-z]+$/i.test(w) || w === "'") {
+      out += w;
+    } else if (
+      out.endsWith("'") ||
+      out.endsWith("‘") ||
+      out.endsWith("“") ||
+      out.endsWith("«") ||
+      out.endsWith("(")
+    ) {
+      out += w;
+    } else {
+      out += " " + w;
+    }
+  }
+  return out;
+}
+
+interface DiffRun {
+  op: "equal" | "delete" | "insert";
+  text: string;
+}
+
+function coalesceRuns(tokens: WordDiffToken[], mode: "before" | "after"): DiffRun[] {
+  const runs: DiffRun[] = [];
+  let buf: string[] = [];
+  let curOp: DiffRun["op"] | null = null;
+
+  const flush = () => {
+    if (curOp && buf.length > 0) {
+      runs.push({ op: curOp, text: smartJoinWords(buf) });
+    }
+    buf = [];
+    curOp = null;
+  };
+
+  for (const tok of tokens) {
+    const relevant =
+      tok.op === "equal" ||
+      (tok.op === "delete" && mode === "before") ||
+      (tok.op === "insert" && mode === "after");
+    if (!relevant) continue;
+    if (tok.op !== curOp) {
+      flush();
+      curOp = tok.op;
+    }
+    buf.push(tok.text);
+  }
+  flush();
+  return runs;
+}
+
+function renderMixedPhrase(phrase: string, isRtlContext: boolean) {
+  // Split URLs and standalone Latin clusters cleanly inside RTL runs
+  const parts = phrase.split(/(https?:\/\/\S+)/g);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (/^https?:\/\//.test(part)) {
+      return (
+        <bdi key={idx} dir="ltr" className="break-all font-mono-code text-[0.92em]">
+          {part}
+        </bdi>
+      );
+    }
+    if (isRtlContext && /[A-Za-z]{2,}/.test(part) && !/[\u0600-\u06FF]/.test(part)) {
+      return (
+        <bdi key={idx} dir="auto" className="break-words">
+          {part}
+        </bdi>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 function HighlightedWording({
   tokens,
   fallbackText,
@@ -52,15 +131,9 @@ function HighlightedWording({
       ? fallbackText
       : tokens.map((t) => t.text).join(" ");
   const scriptDir = detectScriptDir(sampleText);
+  const runs = coalesceRuns(tokens || [], mode);
 
-  const visibleTokens = (tokens || []).filter(
-    (tok) =>
-      tok.op === "equal" ||
-      (tok.op === "delete" && mode === "before") ||
-      (tok.op === "insert" && mode === "after")
-  );
-
-  if (visibleTokens.length === 0) {
+  if (runs.length === 0) {
     if (!fallbackText || fallbackText === "—") {
       return (
         <span className="block italic text-[var(--text-muted)]">
@@ -71,52 +144,53 @@ function HighlightedWording({
     return (
       <span
         dir={scriptDir}
-        className={`block break-words ${scriptDir === "rtl" ? "font-arabic text-right leading-[1.95]" : "font-latin text-left leading-relaxed"}`}
+        className={`block break-words ${scriptDir === "rtl" ? "font-arabic text-right leading-[1.95]" : "font-latin text-left leading-[1.7]"}`}
       >
         {fallbackText}
       </span>
     );
   }
+
   return (
     <div
       dir={scriptDir}
-      className={`break-words ${scriptDir === "rtl" ? "font-arabic text-right leading-[1.95]" : "font-latin text-left leading-relaxed"}`}
+      className={`break-words ${scriptDir === "rtl" ? "font-arabic text-right leading-[1.95]" : "font-latin text-left leading-[1.7]"}`}
     >
-      {tokens.map((tok, i) => {
-        const isUrlOrLatin = /https?:\/\/|[A-Za-z]{2,}/.test(tok.text);
-        const wrapCls = tok.text.length > 20 ? "break-all whitespace-normal" : "whitespace-nowrap";
-        if (tok.op === "equal") {
-          return isUrlOrLatin && scriptDir === "rtl" ? (
+      {runs.map((run, i) => {
+        const trailingSpace = i < runs.length - 1 ? " " : "";
+        const isUrlOrLatin = /https?:\/\/|[A-Za-z]{2,}/.test(run.text);
+        if (run.op === "equal") {
+          return (
             <span key={i}>
-              <bdi dir="auto" className="break-words">{tok.text}</bdi>{" "}
+              {renderMixedPhrase(run.text, scriptDir === "rtl")}
+              {trailingSpace}
             </span>
-          ) : (
-            <span key={i}>{tok.text} </span>
           );
         }
-        if (tok.op === "delete" && mode === "before") {
+        if (run.op === "delete") {
           return (
-            <span
-              key={i}
-              dir={isUrlOrLatin ? "auto" : undefined}
-              className={`mx-0.5 my-0.5 inline-block max-w-full ${wrapCls} rounded-[4px] border-b-2 border-[var(--color-alert)] bg-[var(--color-alert-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]`}
-            >
-              {tok.text}
+            <span key={i}>
+              <mark
+                dir={isUrlOrLatin && scriptDir === "rtl" ? "auto" : undefined}
+                className="rounded-[3px] bg-[var(--color-alert-soft)] px-1 py-[1px] font-medium text-[var(--text-primary)] underline decoration-[var(--color-alert)] decoration-2 underline-offset-[5px]"
+              >
+                {renderMixedPhrase(run.text, scriptDir === "rtl")}
+              </mark>
+              {trailingSpace}
             </span>
           );
         }
-        if (tok.op === "insert" && mode === "after") {
-          return (
-            <span
-              key={i}
-              dir={isUrlOrLatin ? "auto" : undefined}
-              className={`mx-0.5 my-0.5 inline-block max-w-full ${wrapCls} rounded-[4px] border-b-2 border-[var(--color-primary)] bg-[var(--color-primary-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]`}
+        return (
+          <span key={i}>
+            <mark
+              dir={isUrlOrLatin && scriptDir === "rtl" ? "auto" : undefined}
+              className="rounded-[3px] bg-[var(--color-primary-soft)] px-1 py-[1px] font-medium text-[var(--text-primary)] underline decoration-[var(--color-primary)] decoration-2 underline-offset-[5px]"
             >
-              {tok.text}
-            </span>
-          );
-        }
-        return null;
+              {renderMixedPhrase(run.text, scriptDir === "rtl")}
+            </mark>
+            {trailingSpace}
+          </span>
+        );
       })}
     </div>
   );
@@ -297,10 +371,10 @@ export function DiffSlider({
                   type="button"
                   onClick={() => onSelectChangeId(chg.change_id)}
                   aria-current={selected ? "true" : undefined}
-                  className={`athar-card w-full p-4 text-start transition cursor-pointer ${
+                  className={`athar-card w-full border-s-2 p-4 text-start transition cursor-pointer ${
                     selected
-                      ? "border-[var(--color-gold)] ring-1 ring-[var(--color-gold)]"
-                      : "hover:border-[var(--color-primary)]"
+                      ? "border-[var(--color-gold)] border-s-[var(--color-gold)] bg-[var(--bg-elevated)]"
+                      : "border-s-transparent hover:border-[var(--color-primary)]"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -359,9 +433,9 @@ export function DiffSlider({
             {/* SIDE-BY-SIDE OR DRAGGABLE SPLIT-PANE SLIDER (never slices words mid-character) */}
             {viewMode === "side" ? (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="min-w-0 rounded-[14px] border border-[var(--color-alert)]/40 bg-[var(--bg-elevated)] p-4">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[var(--color-alert)]">
+                <div className="min-w-0 rounded-[12px] border border-[var(--border-sand)] border-t-2 border-t-[var(--color-alert)] bg-[var(--bg-elevated)] p-4">
+                  <div className="mb-3 flex items-center justify-between border-b border-[var(--border-sand)] pb-2 text-xs">
+                    <span className="font-semibold uppercase tracking-wider text-[var(--color-alert)]">
                       {t.comparison.beforeLabel}
                     </span>
                     <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
@@ -379,9 +453,9 @@ export function DiffSlider({
                   </div>
                 </div>
 
-                <div className="min-w-0 rounded-[14px] border border-[var(--color-primary)]/40 bg-[var(--bg-elevated)] p-4">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[var(--color-primary)]">
+                <div className="min-w-0 rounded-[12px] border border-[var(--border-sand)] border-t-2 border-t-[var(--color-primary)] bg-[var(--bg-elevated)] p-4">
+                  <div className="mb-3 flex items-center justify-between border-b border-[var(--border-sand)] pb-2 text-xs">
+                    <span className="font-semibold uppercase tracking-wider text-[var(--color-primary)]">
                       {t.comparison.afterLabel}
                     </span>
                     <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
@@ -412,8 +486,8 @@ export function DiffSlider({
                     }
                   >
                     <div className="min-w-0 p-4 sm:p-5">
-                      <div className="mb-2 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[var(--color-alert)]">
+                      <div className="mb-3 flex items-center justify-between border-b border-[var(--border-sand)] pb-2 text-xs">
+                        <span className="font-semibold uppercase tracking-wider text-[var(--color-alert)]">
                           {t.comparison.beforeLabel}
                         </span>
                         <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
@@ -441,8 +515,8 @@ export function DiffSlider({
                     </div>
 
                     <div className="min-w-0 border-t border-[var(--border-sand)] md:border-t-0 p-4 sm:p-5">
-                      <div className="mb-2 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[var(--color-primary)]">
+                      <div className="mb-3 flex items-center justify-between border-b border-[var(--border-sand)] pb-2 text-xs">
+                        <span className="font-semibold uppercase tracking-wider text-[var(--color-primary)]">
                           {t.comparison.afterLabel}
                         </span>
                         <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">

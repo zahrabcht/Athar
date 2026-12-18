@@ -69,3 +69,15 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
 - **What Failed / Remaining Gap:** None — all 10 criteria strictly `>= 9` (`9.5` across all 10).
 - **Exit Rule Status:** **PASSED** (`Iteration 3`, all criteria `9.5 >= 9`).
 
+---
+## Iteration 4 (Visual Identity & Editorial Craft Pass)
+- **Visual Audit Critique (Generic/AI Traits Identified Before):**
+  1. Box-inside-box SaaS card soup (trapped rounded Hero box containing rounded command card + cream pill eyebrow + `<Sparkles />` icon; `MemoCard` containing 3 rounded sub-cards; crowded header bordered boxes/pipe lockup).
+  2. `DesertFootprintsTrail` sliced behind preset pill buttons and upper `<motion.g>` `y=0` transform override clipping ellipses.
+  3. Per-token pill capsules in `DiffSlider` (`|Arabia| |'| |s|`) breaking natural reading flow instead of continuous proofread ink redlines.
+- **3 Visual Identity Upgrades Applied:**
+  1. Replaced trapped Hero box with an open architectural Sadu canvas (`radial-gradient` edge fade), crisp uppercase typographic kicker, `<Compass />` Demo icon, unclipped curved sand-horizon `DesertFootprintsTrail`, and start-striped index slips for Saved Traces (`ClaimInput.tsx`, `SaduPatterns.tsx`).
+  2. Coalesced same-op adjacent diff tokens (`smartJoinWords` + `coalesceRuns`) into continuous editorial proofread `<mark>` ink washes & continuous underlines with `arabia's` natural punctuation joining and clean top-rule press-sheet ledgers (`DiffSlider.tsx`).
+  3. Refined desktop `<header>` into bespoke Sadu concentric circle seal + hairline underline tabs, and converted `MemoCard` into a 3-column broadsheet dossier separated by logical sand hairlines (`page.tsx`, `MemoCard.tsx`).
+- **Before → After Screenshots & Matrix:** Matched pairs captured at [relentless_iter3_after](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/relentless_iter3_after) and [relentless_iter4_after](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/relentless_iter4_after) (`sub44MobileCount: 0`, `overflowX <= 0`, `console_errors: []`, `headerHeight: 69px` desktop).
+

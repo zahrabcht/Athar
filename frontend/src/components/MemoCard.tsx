@@ -91,33 +91,36 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] p-4">
-          <div className="mb-1.5 text-xs font-bold text-[var(--color-gold-text)]">
-            {t.memo.origin}
+      <div className="mt-5 grid grid-cols-1 gap-0 md:grid-cols-3">
+        <div className="border-b border-[var(--border-sand)] pb-4 md:border-b-0 md:border-e md:pb-0 md:pe-6">
+          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-gold-text)]">
+            <span className="h-0.5 w-5 bg-[var(--color-gold)]" aria-hidden="true" />
+            <span>{t.memo.origin}</span>
           </div>
-          <p className="text-sm text-[var(--text-primary)]" dir="auto">
+          <p className="text-sm leading-[1.8] text-[var(--text-primary)]" dir="auto">
             {originText}
           </p>
-          <p className="mt-2 text-[11px] text-[var(--text-secondary)]">
+          <p className="mt-2.5 text-[11px] text-[var(--text-secondary)]">
             {t.memo.originCaveat}
           </p>
         </div>
 
-        <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] p-4">
-          <div className="mb-1.5 text-xs font-bold text-[var(--color-primary)]">
-            {t.memo.whatChanged}
+        <div className="border-b border-[var(--border-sand)] py-4 md:border-b-0 md:border-e md:px-6 md:py-0">
+          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-primary)]">
+            <span className="h-0.5 w-5 bg-[var(--color-primary)]" aria-hidden="true" />
+            <span>{t.memo.whatChanged}</span>
           </div>
-          <p className="text-sm text-[var(--text-primary)]" dir="auto">
+          <p className="text-sm leading-[1.8] text-[var(--text-primary)]" dir="auto">
             {changedText}
           </p>
         </div>
 
-        <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] p-4">
-          <div className="mb-1.5 text-xs font-bold text-[var(--color-alert)]">
-            {t.memo.limits}
+        <div className="pt-4 md:ps-6 md:pt-0">
+          <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-alert)]">
+            <span className="h-0.5 w-5 bg-[var(--color-alert)]" aria-hidden="true" />
+            <span>{t.memo.limits}</span>
           </div>
-          <p className="text-sm text-[var(--text-primary)]" dir="auto">
+          <p className="text-sm leading-[1.8] text-[var(--text-primary)]" dir="auto">
             {limitsText}
           </p>
         </div>
