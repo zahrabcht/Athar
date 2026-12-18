@@ -1,20 +1,74 @@
 import { cookies } from "next/headers";
+
 import { AtharApp } from "@/components/AtharApp";
+import { buildDemoInvestigation } from "@/lib/atharApi";
 import {
+  AtharPrefs,
   parseAtharCalendar,
   parseAtharLang,
   parseAtharNumerals,
   parseAtharTheme,
 } from "@/lib/prefs";
+import { InvestigationResult } from "@/lib/types";
+import { parseAtharUrlParams } from "@/lib/urlState";
 
-export default async function HomePage() {
+const BACKEND_INTERNAL_URL =
+  process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:8008";
+
+interface HomePageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function HomePage({ searchParams }: HomePageProps) {
   const cookieStore = await cookies();
-  const initialPrefs = {
+
+  const initialPrefs: AtharPrefs = {
     lang: parseAtharLang(cookieStore.get("athar_lang")?.value),
     theme: parseAtharTheme(cookieStore.get("athar_theme")?.value),
     calendar: parseAtharCalendar(cookieStore.get("athar_calendar")?.value),
     numerals: parseAtharNumerals(cookieStore.get("athar_numerals")?.value),
   };
 
-  return <AtharApp initialPrefs={initialPrefs} />;
+  const resolvedParams = (await searchParams) ?? {};
+  const initialRoute = parseAtharUrlParams(resolvedParams);
+  let initialInvestigation: InvestigationResult | null = null;
+
+  if (initialRoute.id) {
+    if (
+      initialRoute.id === "demo" ||
+      initialRoute.id === "demo_saudi_non_oil_exports"
+    ) {
+      initialInvestigation = buildDemoInvestigation(initialPrefs.lang);
+    } else {
+      try {
+        const res = await fetch(
+          `${BACKEND_INTERNAL_URL}/api/investigations/${encodeURIComponent(initialRoute.id)}`,
+          {
+            cache: "no-store",
+            signal: AbortSignal.timeout(3500),
+          }
+        );
+        if (res.ok) {
+          initialInvestigation = (await res.json()) as InvestigationResult;
+        }
+      } catch {
+        // Degrade safely below if backend is temporarily unreachable
+      }
+    }
+  }
+
+  if (
+    !initialInvestigation &&
+    (initialRoute.screen === "results" || initialRoute.screen === "comparison")
+  ) {
+    initialRoute.screen = "home";
+  }
+
+  return (
+    <AtharApp
+      initialPrefs={initialPrefs}
+      initialRoute={initialRoute}
+      initialInvestigation={initialInvestigation}
+    />
+  );
 }
