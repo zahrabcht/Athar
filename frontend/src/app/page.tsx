@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { MotionConfig } from "framer-motion";
 import { AlertTriangle, ArrowLeft, Calendar, Hash, Layers, ShieldAlert } from "lucide-react";
 import { ClaimInput } from "@/components/ClaimInput";
 import { DiffSlider } from "@/components/DiffSlider";
@@ -46,7 +47,20 @@ export default function AtharApp() {
   const [selectedChangeId, setSelectedChangeId] = useState("");
   const [confirmedChangeIds, setConfirmedChangeIds] = useState<Record<string, boolean>>({});
 
+  const mainRef = useRef<HTMLElement>(null);
+  const prevScreenRef = useRef<ScreenId>("home");
+
   const t = dictionaries[lang];
+
+  // Preserve keyboard focus inside main content when switching views so unmounted buttons do not drop focus to body
+  useEffect(() => {
+    if (prevScreenRef.current !== screen) {
+      prevScreenRef.current = screen;
+      requestAnimationFrame(() => {
+        mainRef.current?.focus({ preventScroll: true });
+      });
+    }
+  }, [screen]);
 
   // Sync document direction, language, and light/dark theme tokens
   useEffect(() => {
@@ -92,7 +106,7 @@ export default function AtharApp() {
     setErrorMsg("");
     setAccelerating(true);
     // Let desert footprints visibly accelerate briefly before entering weaving screen
-    setTimeout(() => setIsSubmitting(true), 260);
+    const weaveTimer = setTimeout(() => setIsSubmitting(true), 260);
     try {
       const candidateUrls = candidateUrlsText
         .split(/\r?\n/)
@@ -110,6 +124,7 @@ export default function AtharApp() {
       setErrorMsg(err instanceof Error ? err.message : "Could not complete request.");
       setScreen("home");
     } finally {
+      clearTimeout(weaveTimer);
       setIsSubmitting(false);
       setAccelerating(false);
     }
@@ -156,6 +171,7 @@ export default function AtharApp() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div
       className={`min-h-screen flex flex-col ${lang === "ar" ? "font-arabic" : "font-latin"}`}
     >
@@ -167,7 +183,7 @@ export default function AtharApp() {
             <button
               type="button"
               onClick={() => setScreen("home")}
-              className="flex min-h-[42px] items-center gap-2 text-start cursor-pointer"
+              className="flex min-h-[44px] sm:min-h-[40px] items-center gap-2 text-start cursor-pointer"
             >
               <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] border border-[var(--color-gold)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2">
@@ -233,7 +249,7 @@ export default function AtharApp() {
               <button
                 type="button"
                 onClick={() => setScreen("home")}
-                className={`flex-1 lg:flex-initial min-h-[42px] sm:min-h-[38px] rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[38px] rounded-[9px] px-2.5 sm:px-3 py-1.5 transition cursor-pointer ${
                   screen === "home"
                     ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -246,7 +262,7 @@ export default function AtharApp() {
                 type="button"
                 disabled={!activeInvestigation}
                 onClick={() => setScreen("results")}
-                className={`flex-1 lg:flex-initial min-h-[42px] sm:min-h-[38px] rounded-[9px] px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[38px] rounded-[9px] px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   screen === "results"
                     ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -259,7 +275,7 @@ export default function AtharApp() {
                 type="button"
                 disabled={!activeInvestigation || activeInvestigation.snapshots.length < 2}
                 onClick={() => setScreen("comparison")}
-                className={`flex-1 lg:flex-initial min-h-[42px] sm:min-h-[38px] rounded-[9px] px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[38px] rounded-[9px] px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   screen === "comparison"
                     ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -296,7 +312,7 @@ export default function AtharApp() {
                   setCalendar((c) => (c === "gregory" ? "islamic-umalqura" : "gregory"))
                 }
                 aria-label={calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}
-                className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
               >
                 <Calendar className="h-4 w-4 text-[var(--color-gold-text)]" aria-hidden="true" />
               </button>
@@ -304,7 +320,7 @@ export default function AtharApp() {
                 type="button"
                 onClick={() => setNumerals((n) => (n === "western" ? "arabic-indic" : "western"))}
                 aria-label={numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}
-                className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-2 font-mono-code text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-2 font-mono-code text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
               >
                 {numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}
               </button>
@@ -314,7 +330,11 @@ export default function AtharApp() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        ref={mainRef}
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 focus:outline-none"
+      >
         {/* Explicit DEMO / تجريبي Banner whenever viewing sample fixture */}
         {activeInvestigation?.is_demo && screen !== "home" && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[var(--color-gold)] bg-[var(--color-gold-soft)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
@@ -331,7 +351,7 @@ export default function AtharApp() {
                 setInputText("");
                 setScreen("home");
               }}
-              className="min-h-[36px] px-2 underline cursor-pointer"
+              className="min-h-[44px] sm:min-h-[36px] px-2 underline cursor-pointer"
             >
               {t.nav.backHome}
             </button>
@@ -342,20 +362,36 @@ export default function AtharApp() {
         {errorMsg && (
           <div
             role="alert"
-            className="mb-5 flex items-start gap-3 rounded-[16px] border border-[var(--color-alert)]/45 bg-[var(--color-alert-soft)] p-4 text-sm text-[var(--text-primary)]"
+            className="mb-5 flex flex-wrap items-start gap-3 rounded-[16px] border border-[var(--color-alert)]/45 bg-[var(--color-alert-soft)] p-4 text-sm text-[var(--text-primary)]"
           >
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-alert)]" />
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <p className="font-bold">{t.states.errorTitle}</p>
-              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{errorMsg}</p>
+              <p className="mt-0.5 break-words text-xs text-[var(--text-secondary)]">{errorMsg}</p>
+              {/timeout|timed out|504|502|408/i.test(errorMsg) ? (
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">{t.states.timeoutHint}</p>
+              ) : /fetch|network|unreachable|connection/i.test(errorMsg) ? (
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">{t.states.networkErrorHint}</p>
+              ) : null}
             </div>
-            <button
-              type="button"
-              onClick={() => setErrorMsg("")}
-              className="text-xs font-semibold underline cursor-pointer"
-            >
-              {t.states.retry}
-            </button>
+            <div className="flex items-center gap-2">
+              {inputText.trim().length >= 3 && (
+                <button
+                  type="button"
+                  onClick={() => handleSubmit()}
+                  className="min-h-[44px] sm:min-h-[36px] rounded-[10px] bg-[var(--color-primary)] px-3 text-xs font-semibold text-[var(--color-primary-contrast)] cursor-pointer"
+                >
+                  {t.states.retry}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setErrorMsg("")}
+                className="min-h-[44px] sm:min-h-[36px] px-2 text-xs font-semibold underline cursor-pointer"
+              >
+                {t.states.dismiss}
+              </button>
+            </div>
           </div>
         )}
 
@@ -366,7 +402,7 @@ export default function AtharApp() {
             <button
               type="button"
               onClick={() => setScreen(activeInvestigation ? "results" : "home")}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
               {t.nav.backHome}
@@ -420,7 +456,7 @@ export default function AtharApp() {
                 <button
                   type="button"
                   onClick={() => setScreen("home")}
-                  className="inline-flex items-center gap-2 rounded-[12px] bg-[var(--color-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--color-primary-contrast)] cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-[var(--color-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--color-primary-contrast)] cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
                   {t.nav.backHome}
@@ -458,7 +494,7 @@ export default function AtharApp() {
               <button
                 type="button"
                 onClick={() => setScreen("results")}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+                className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
                 <span>{t.nav.results}</span>
@@ -515,5 +551,6 @@ export default function AtharApp() {
         </div>
       </footer>
     </div>
+    </MotionConfig>
   );
 }

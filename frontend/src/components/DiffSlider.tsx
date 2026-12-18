@@ -39,10 +39,12 @@ function detectScriptDir(text: string): "rtl" | "ltr" {
 function HighlightedWording({
   tokens,
   fallbackText,
+  emptyLabel,
   mode,
 }: {
   tokens: WordDiffToken[];
   fallbackText: string;
+  emptyLabel?: string;
   mode: "before" | "after";
 }) {
   const sampleText =
@@ -51,11 +53,25 @@ function HighlightedWording({
       : tokens.map((t) => t.text).join(" ");
   const scriptDir = detectScriptDir(sampleText);
 
-  if (!tokens || tokens.length === 0) {
+  const visibleTokens = (tokens || []).filter(
+    (tok) =>
+      tok.op === "equal" ||
+      (tok.op === "delete" && mode === "before") ||
+      (tok.op === "insert" && mode === "after")
+  );
+
+  if (visibleTokens.length === 0) {
+    if (!fallbackText || fallbackText === "—") {
+      return (
+        <span className="block italic text-[var(--text-muted)]">
+          {emptyLabel || "—"}
+        </span>
+      );
+    }
     return (
       <span
         dir={scriptDir}
-        className={`block ${scriptDir === "rtl" ? "font-arabic text-right" : "font-latin text-left"}`}
+        className={`block break-words ${scriptDir === "rtl" ? "font-arabic text-right leading-[1.95]" : "font-latin text-left leading-relaxed"}`}
       >
         {fallbackText}
       </span>
@@ -64,15 +80,26 @@ function HighlightedWording({
   return (
     <div
       dir={scriptDir}
-      className={`${scriptDir === "rtl" ? "font-arabic text-right" : "font-latin text-left"}`}
+      className={`break-words ${scriptDir === "rtl" ? "font-arabic text-right leading-[1.95]" : "font-latin text-left leading-relaxed"}`}
     >
       {tokens.map((tok, i) => {
-        if (tok.op === "equal") return <span key={i}>{tok.text} </span>;
+        const isUrlOrLatin = /https?:\/\/|[A-Za-z]{2,}/.test(tok.text);
+        const wrapCls = tok.text.length > 20 ? "break-all whitespace-normal" : "whitespace-nowrap";
+        if (tok.op === "equal") {
+          return isUrlOrLatin && scriptDir === "rtl" ? (
+            <span key={i}>
+              <bdi dir="auto" className="break-words">{tok.text}</bdi>{" "}
+            </span>
+          ) : (
+            <span key={i}>{tok.text} </span>
+          );
+        }
         if (tok.op === "delete" && mode === "before") {
           return (
             <span
               key={i}
-              className="mx-0.5 my-0.5 inline-block whitespace-nowrap rounded-[4px] border-b-2 border-[var(--color-alert)] bg-[var(--color-alert-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]"
+              dir={isUrlOrLatin ? "auto" : undefined}
+              className={`mx-0.5 my-0.5 inline-block max-w-full ${wrapCls} rounded-[4px] border-b-2 border-[var(--color-alert)] bg-[var(--color-alert-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]`}
             >
               {tok.text}
             </span>
@@ -82,7 +109,8 @@ function HighlightedWording({
           return (
             <span
               key={i}
-              className="mx-0.5 my-0.5 inline-block whitespace-nowrap rounded-[4px] border-b-2 border-[var(--color-primary)] bg-[var(--color-primary-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]"
+              dir={isUrlOrLatin ? "auto" : undefined}
+              className={`mx-0.5 my-0.5 inline-block max-w-full ${wrapCls} rounded-[4px] border-b-2 border-[var(--color-primary)] bg-[var(--color-primary-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]`}
             >
               {tok.text}
             </span>
@@ -143,14 +171,14 @@ export function DiffSlider({
       {/* Toolbar: Snapshot selector + Mode toggle */}
       <div className="athar-card flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap items-center gap-3 text-xs">
-          <label className="flex flex-wrap items-center gap-2">
+          <label className="flex w-full sm:w-auto flex-wrap items-center gap-2">
             <span className="font-medium text-[var(--text-secondary)]">
               {t.comparison.beforeLabel}:
             </span>
             <select
               value={selectedSnapAId}
               onChange={(e) => onChangePair(e.target.value, selectedSnapBId)}
-              className="min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
+              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
             >
               {investigation.snapshots.map((s, idx) => (
                 <option key={s.snapshot_id} value={s.snapshot_id}>
@@ -160,14 +188,14 @@ export function DiffSlider({
             </select>
           </label>
 
-          <label className="flex flex-wrap items-center gap-2">
+          <label className="flex w-full sm:w-auto flex-wrap items-center gap-2">
             <span className="font-medium text-[var(--text-secondary)]">
               {t.comparison.afterLabel}:
             </span>
             <select
               value={selectedSnapBId}
               onChange={(e) => onChangePair(selectedSnapAId, e.target.value)}
-              className="min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
+              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
             >
               {investigation.snapshots.map((s, idx) => (
                 <option key={s.snapshot_id} value={s.snapshot_id}>
@@ -187,7 +215,7 @@ export function DiffSlider({
             type="button"
             onClick={() => setViewMode("side")}
             aria-pressed={viewMode === "side"}
-            className={`inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
               viewMode === "side"
                 ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -200,7 +228,7 @@ export function DiffSlider({
             type="button"
             onClick={() => setViewMode("slider")}
             aria-pressed={viewMode === "slider"}
-            className={`inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
               viewMode === "slider"
                 ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -218,7 +246,7 @@ export function DiffSlider({
           <button
             type="button"
             onClick={() => setTypeFilter("all")}
-            className={`min-h-[42px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
               typeFilter === "all"
                 ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
                 : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
@@ -231,7 +259,7 @@ export function DiffSlider({
               key={ct}
               type="button"
               onClick={() => setTypeFilter(ct)}
-              className={`min-h-[42px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 typeFilter === ct
                   ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                   : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
@@ -268,6 +296,7 @@ export function DiffSlider({
                   key={chg.change_id}
                   type="button"
                   onClick={() => onSelectChangeId(chg.change_id)}
+                  aria-current={selected ? "true" : undefined}
                   className={`athar-card w-full p-4 text-start transition cursor-pointer ${
                     selected
                       ? "border-[var(--color-gold)] ring-1 ring-[var(--color-gold)]"
@@ -308,7 +337,7 @@ export function DiffSlider({
                 type="button"
                 onClick={() => onToggleConfirm(activeChange.change_id)}
                 aria-pressed={Boolean(confirmedChangeIds[activeChange.change_id])}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+                className={`inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[12px] border px-4 py-2 text-xs font-semibold transition cursor-pointer ${
                   confirmedChangeIds[activeChange.change_id]
                     ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                     : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--color-primary)]"
@@ -330,39 +359,41 @@ export function DiffSlider({
             {/* SIDE-BY-SIDE OR DRAGGABLE SPLIT-PANE SLIDER (never slices words mid-character) */}
             {viewMode === "side" ? (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="rounded-[14px] border border-[var(--color-alert)]/40 bg-[var(--bg-elevated)] p-4">
+                <div className="min-w-0 rounded-[14px] border border-[var(--color-alert)]/40 bg-[var(--bg-elevated)] p-4">
                   <div className="mb-2 flex items-center justify-between text-xs">
                     <span className="font-semibold text-[var(--color-alert)]">
                       {t.comparison.beforeLabel}
                     </span>
-                    <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                    <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
                       [{formatDigits(activeChange.before_offset_start, numerals)}:
                       {formatDigits(activeChange.before_offset_end, numerals)}]
                     </span>
                   </div>
-                  <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                  <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">
                     <HighlightedWording
                       tokens={activeChange.word_diff_tokens}
-                      fallbackText={activeChange.before_text || "—"}
+                      fallbackText={activeChange.before_text || ""}
+                      emptyLabel={t.comparison.emptyBefore}
                       mode="before"
                     />
                   </div>
                 </div>
 
-                <div className="rounded-[14px] border border-[var(--color-primary)]/40 bg-[var(--bg-elevated)] p-4">
+                <div className="min-w-0 rounded-[14px] border border-[var(--color-primary)]/40 bg-[var(--bg-elevated)] p-4">
                   <div className="mb-2 flex items-center justify-between text-xs">
                     <span className="font-semibold text-[var(--color-primary)]">
                       {t.comparison.afterLabel}
                     </span>
-                    <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                    <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
                       [{formatDigits(activeChange.after_offset_start, numerals)}:
                       {formatDigits(activeChange.after_offset_end, numerals)}]
                     </span>
                   </div>
-                  <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                  <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">
                     <HighlightedWording
                       tokens={activeChange.word_diff_tokens}
-                      fallbackText={activeChange.after_text || "—"}
+                      fallbackText={activeChange.after_text || ""}
+                      emptyLabel={t.comparison.emptyAfter}
                       mode="after"
                     />
                   </div>
@@ -385,14 +416,15 @@ export function DiffSlider({
                         <span className="font-semibold text-[var(--color-alert)]">
                           {t.comparison.beforeLabel}
                         </span>
-                        <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                        <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
                           {formatDigits(sliderPct, numerals)}%
                         </span>
                       </div>
-                      <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                      <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">
                         <HighlightedWording
                           tokens={activeChange.word_diff_tokens}
-                          fallbackText={activeChange.before_text || "—"}
+                          fallbackText={activeChange.before_text || ""}
+                          emptyLabel={t.comparison.emptyBefore}
                           mode="before"
                         />
                       </div>
@@ -413,14 +445,15 @@ export function DiffSlider({
                         <span className="font-semibold text-[var(--color-primary)]">
                           {t.comparison.afterLabel}
                         </span>
-                        <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                        <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
                           {formatDigits(100 - sliderPct, numerals)}%
                         </span>
                       </div>
-                      <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                      <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">
                         <HighlightedWording
                           tokens={activeChange.word_diff_tokens}
-                          fallbackText={activeChange.after_text || "—"}
+                          fallbackText={activeChange.after_text || ""}
+                          emptyLabel={t.comparison.emptyAfter}
                           mode="after"
                         />
                       </div>
@@ -440,7 +473,7 @@ export function DiffSlider({
                     value={sliderPct}
                     onChange={(e) => setSliderPct(Number(e.target.value))}
                     aria-label={t.comparison.sliderLabel}
-                    className="h-2 flex-1 cursor-pointer accent-[var(--color-gold)]"
+                    className="h-11 sm:h-6 flex-1 cursor-pointer accent-[var(--color-gold)]"
                   />
                   <span className="text-xs font-semibold text-[var(--color-primary)]">
                     {t.comparison.afterLabel}

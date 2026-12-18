@@ -16,6 +16,7 @@ interface VersionNodeProps {
   isEarliest: boolean;
   hasShift: boolean;
   shiftCount: number;
+  primaryChangeTypeLabel?: string;
   isSelected: boolean;
   lang: UILanguage;
   calendar: CalendarSystem;
@@ -32,6 +33,7 @@ export function VersionNode({
   isEarliest,
   hasShift,
   shiftCount,
+  primaryChangeTypeLabel,
   isSelected,
   lang,
   calendar,
@@ -47,15 +49,22 @@ export function VersionNode({
     }
   })();
 
+  const sourceName = snapshot.publisher || domain;
+  const formattedCapture = formatAtharDate(snapshot.capture_iso, lang, calendar, numerals);
+
   const statusTag = hasShift
     ? `${formatDigits(shiftCount, numerals)} ${t.results.changedTag}`
     : isEarliest
       ? t.results.earliestTag
       : t.results.unchangedTag;
 
+  const srType = primaryChangeTypeLabel || statusTag;
+  const srNodeLabel = `${formattedCapture} · ${sourceName} · ${srType}`;
+
   return (
     <article
-      className={`athar-card flex flex-col justify-between p-4 transition ${
+      aria-label={srNodeLabel}
+      className={`athar-card min-w-0 flex flex-col justify-between p-4 transition ${
         isSelected
           ? "border-[var(--color-gold)] ring-1 ring-[var(--color-gold)]"
           : hasShift
@@ -82,12 +91,15 @@ export function VersionNode({
           </span>
         </div>
 
-        <div className="text-xs font-semibold text-[var(--text-secondary)]">
-          {snapshot.publisher || domain}
+        <div
+          dir="auto"
+          className="break-words text-xs font-semibold text-[var(--text-secondary)]"
+        >
+          {sourceName}
         </div>
 
         <h3
-          className="mt-1 line-clamp-2 text-sm font-bold text-[var(--text-primary)]"
+          className="mt-1 line-clamp-2 break-words text-sm font-bold text-[var(--text-primary)]"
           dir="auto"
         >
           {snapshot.title || snapshot.original_url}
@@ -119,7 +131,7 @@ export function VersionNode({
           href={snapshot.archive_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
+          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
         >
           <span>{t.results.viewArchived}</span>
           <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -129,7 +141,8 @@ export function VersionNode({
           <button
             type="button"
             onClick={onSelect}
-            className="min-h-[42px] sm:min-h-[38px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+            aria-label={`${t.results.openComparison}: ${srNodeLabel}`}
+            className="min-h-[44px] sm:min-h-[38px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
           >
             {t.results.openComparison}
           </button>

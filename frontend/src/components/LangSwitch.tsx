@@ -20,14 +20,14 @@ export function LangSwitch({ lang, onChange }: LangSwitchProps) {
       aria-label={t.toggles.switchLang}
       className="inline-flex items-center rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-0.5 text-xs font-semibold"
     >
-      <span className="px-1.5 text-[var(--text-secondary)]" aria-hidden="true">
+      <span className="hidden sm:inline-flex px-1.5 text-[var(--text-secondary)]" aria-hidden="true">
         <Languages className="h-3.5 w-3.5" />
       </span>
       <button
         type="button"
         onClick={() => onChange("en")}
         aria-pressed={lang === "en"}
-        className={`min-h-[42px] sm:min-h-[38px] min-w-[42px] rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+        className={`min-h-[44px] sm:min-h-[38px] min-w-[44px] rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
           lang === "en"
             ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -39,7 +39,7 @@ export function LangSwitch({ lang, onChange }: LangSwitchProps) {
         type="button"
         onClick={() => onChange("ar")}
         aria-pressed={lang === "ar"}
-        className={`min-h-[42px] sm:min-h-[38px] min-w-[44px] rounded-[9px] px-3 py-1.5 font-arabic transition cursor-pointer ${
+        className={`min-h-[44px] sm:min-h-[38px] min-w-[44px] rounded-[9px] px-3 py-1.5 font-arabic transition cursor-pointer ${
           lang === "ar"
             ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

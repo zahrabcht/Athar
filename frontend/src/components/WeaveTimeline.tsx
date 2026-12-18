@@ -40,6 +40,8 @@ export function WeaveTimeline({
   const t = dictionaries[lang];
   const prefersReduced = useReducedMotion();
   const [hoveredStepIdx, setHoveredStepIdx] = useState<number | null>(null);
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  const [showAllNodes, setShowAllNodes] = useState(false);
   const knotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const isRtl = lang === "ar";
 
@@ -56,7 +58,7 @@ export function WeaveTimeline({
     [investigation.verified_changes, investigation.possible_changes]
   );
 
-  const transitions = useMemo(() => {
+  const fullTransitions = useMemo(() => {
     return ordered.slice(0, -1).map((snapA, idx) => {
       const snapB = ordered[idx + 1];
       const stepChanges = allChanges.filter(
@@ -74,13 +76,61 @@ export function WeaveTimeline({
     });
   }, [ordered, allChanges]);
 
-  // Normalized 0..1000 SVG canvas matching N equal grid columns
-  const totalNodes = Math.max(1, ordered.length);
-  const svgWidth = 1000;
+  const incomingChangeBySnapId = useMemo(() => {
+    const map = new Map<string, VerifiedChange[]>();
+    for (const tr of fullTransitions) {
+      map.set(tr.snapB.snapshot_id, tr.changes);
+    }
+    return map;
+  }, [fullTransitions]);
+
+  const filteredOrdered = useMemo(() => {
+    if (!onlyChanged || ordered.length <= 2) return ordered;
+    return ordered.filter((snap, idx) => {
+      if (idx === 0) return true;
+      return (incomingChangeBySnapId.get(snap.snapshot_id)?.length ?? 0) > 0;
+    });
+  }, [ordered, onlyChanged, incomingChangeBySnapId]);
+
+  const hasHiddenOverflow = filteredOrdered.length > 10 && !showAllNodes;
+  const visibleOrdered = useMemo(
+    () => (hasHiddenOverflow ? filteredOrdered.slice(0, 10) : filteredOrdered),
+    [filteredOrdered, hasHiddenOverflow]
+  );
+
+  const transitions = useMemo(() => {
+    return visibleOrdered.slice(0, -1).map((snapA, idx) => {
+      const snapB = visibleOrdered[idx + 1];
+      const stepChanges = allChanges.filter(
+        (c) =>
+          c.source_snapshot_a === snapA.snapshot_id &&
+          c.source_snapshot_b === snapB.snapshot_id
+      );
+      return {
+        idx,
+        snapA,
+        snapB,
+        changes: stepChanges,
+        hasChange: stepChanges.length > 0,
+      };
+    });
+  }, [visibleOrdered, allChanges]);
+
+  // Match SVG pixel coordinates 1:1 with card width (~240px/card) so circles & diamonds never warp at 10 or 50 nodes
+  const totalNodes = Math.max(1, visibleOrdered.length);
+  const svgWidth = Math.max(680, totalNodes * 240);
   const colCenterX = (i: number) => {
     const visualIdx = isRtl ? totalNodes - 1 - i : i;
     return ((visualIdx + 0.5) / totalNodes) * svgWidth;
   };
+
+  if (ordered.length === 0) {
+    return (
+      <section aria-label={t.results.timelineTitle} className="athar-card p-6 text-center text-sm text-[var(--text-secondary)]">
+        {t.results.noSnapshots}
+      </section>
+    );
+  }
 
   const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
     let next = idx;
@@ -113,7 +163,7 @@ export function WeaveTimeline({
             {t.results.timelineSubtitle}
           </p>
         </div>
-        <div className="flex items-center gap-4 text-xs font-medium text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-5 rounded-full bg-[var(--color-primary)]" aria-hidden="true" />
             {t.results.unchangedTag}
@@ -122,23 +172,52 @@ export function WeaveTimeline({
             <span className="h-2.5 w-5 rounded-full bg-[var(--color-alert-stroke)]" aria-hidden="true" />
             {t.results.changedTag}
           </span>
+
+          {ordered.length > 6 && (
+            <div className="inline-flex rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setOnlyChanged(false)}
+                aria-pressed={!onlyChanged}
+                className={`min-h-[44px] sm:min-h-[34px] rounded-[8px] px-2.5 font-semibold transition cursor-pointer ${
+                  !onlyChanged
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                {t.results.filterAllVersions} ({formatDigits(ordered.length, numerals)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyChanged(true)}
+                aria-pressed={onlyChanged}
+                className={`min-h-[44px] sm:min-h-[34px] rounded-[8px] px-2.5 font-semibold transition cursor-pointer ${
+                  onlyChanged
+                    ? "bg-[var(--color-alert)] text-white"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                {t.results.filterChangedOnly}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* DESKTOP: Horizontal Woven SVG Textile Timeline (LTR & RTL synchronized) */}
       <div className="hidden md:block">
         <div className="overflow-x-auto pb-2">
-          <div style={{ minWidth: `${Math.max(680, ordered.length * 240)}px` }} className="relative">
-            {/* Force dir="ltr" on the SVG wrapper so x=0..1000 matches colCenterX math directly */}
+          <div style={{ width: visibleOrdered.length <= 4 ? "100%" : `${svgWidth}px`, minWidth: "680px" }} className="relative">
+            {/* Force dir="ltr" on the SVG wrapper so x=0..svgWidth matches colCenterX math directly */}
             <div dir="ltr" className="relative">
               <svg
                 viewBox={`0 0 ${svgWidth} 112`}
-                preserveAspectRatio="none"
+                preserveAspectRatio="xMidYMid meet"
                 className="h-28 w-full"
                 aria-hidden="true"
               >
                 {/* Vertical warp guide ticks aligned over each card center */}
-                {ordered.map((snap, i) => {
+                {visibleOrdered.map((snap, i) => {
                   const cx = colCenterX(i);
                   return (
                     <line
@@ -198,7 +277,7 @@ export function WeaveTimeline({
                         strokeLinecap="round"
                         initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
                         animate={{ pathLength: 1 }}
-                        transition={{ duration: 0.35, delay: tr.idx * 0.08 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.35, delay: prefersReduced ? 0 : Math.min(tr.idx * 0.05, 0.35) }}
                       />
                       <motion.path
                         d={`M ${x1} 56 C ${x1 + cpOffset} 80, ${x2 - cpOffset} 32, ${x2} 56`}
@@ -209,7 +288,7 @@ export function WeaveTimeline({
                         strokeDasharray={tr.hasChange ? "none" : "4 4"}
                         initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0 }}
                         animate={{ pathLength: 1 }}
-                        transition={{ duration: 0.35, delay: tr.idx * 0.08 }}
+                        transition={{ duration: prefersReduced ? 0 : 0.35, delay: prefersReduced ? 0 : Math.min(tr.idx * 0.05, 0.35) }}
                       />
 
                       {/* Midpoint Sadu diamond knot */}
@@ -224,7 +303,7 @@ export function WeaveTimeline({
                 })}
 
                 {/* Version anchor beads aligned cleanly above cards */}
-                {ordered.map((snap, i) => {
+                {visibleOrdered.map((snap, i) => {
                   const cx = colCenterX(i);
                   const incomingChanged = transitions[i - 1]?.hasChange;
                   return (
@@ -260,19 +339,22 @@ export function WeaveTimeline({
               {transitions.map((tr) => {
                 const midX = (colCenterX(tr.idx) + colCenterX(tr.idx + 1)) / 2;
                 const midPct = (midX / svgWidth) * 100;
+                const sourceB =
+                  tr.snapB.publisher ||
+                  (() => {
+                    try {
+                      return new URL(tr.snapB.original_url).hostname.replace(/^www\./, "");
+                    } catch {
+                      return "source";
+                    }
+                  })();
+                const dateB = formatAtharDate(tr.snapB.capture_iso, lang, calendar, numerals);
+                const firstTypeLabel = tr.hasChange
+                  ? t.changeTypes[tr.changes[0].change_type] ?? t.results.changedTag
+                  : t.results.unchangedTag;
                 const knotLabel = tr.hasChange
-                  ? `${t.results.changedTag}: ${formatDigits(tr.changes.length, numerals)} (${formatAtharDate(
-                      tr.snapB.capture_iso,
-                      lang,
-                      calendar,
-                      numerals
-                    )})`
-                  : `${t.results.unchangedTag} (${formatAtharDate(
-                      tr.snapB.capture_iso,
-                      lang,
-                      calendar,
-                      numerals
-                    )})`;
+                  ? `${dateB} · ${sourceB} · ${firstTypeLabel} (${formatDigits(tr.changes.length, numerals)})`
+                  : `${dateB} · ${sourceB} · ${firstTypeLabel}`;
 
                 return (
                   <button
@@ -304,14 +386,17 @@ export function WeaveTimeline({
             <div
               className="grid gap-4"
               style={{
-                gridTemplateColumns: `repeat(${ordered.length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${visibleOrdered.length}, minmax(0, 1fr))`,
               }}
             >
-              {ordered.map((snap, i) => {
+              {visibleOrdered.map((snap, i) => {
                 const incoming = transitions[i - 1];
                 const isSelected = incoming?.changes.some(
                   (c) => c.change_id === selectedChangeId
                 );
+                const primaryTypeLabel = incoming?.hasChange
+                  ? t.changeTypes[incoming.changes[0].change_type] ?? t.results.changedTag
+                  : undefined;
                 return (
                   <VersionNode
                     key={snap.snapshot_id}
@@ -320,12 +405,13 @@ export function WeaveTimeline({
                     isEarliest={i === 0}
                     hasShift={Boolean(incoming?.hasChange)}
                     shiftCount={incoming?.changes.length ?? 0}
+                    primaryChangeTypeLabel={primaryTypeLabel}
                     isSelected={Boolean(isSelected)}
                     lang={lang}
                     calendar={calendar}
                     numerals={numerals}
                     onSelect={() => {
-                      const prev = ordered[Math.max(0, i - 1)];
+                      const prev = visibleOrdered[Math.max(0, i - 1)];
                       onOpenComparison(
                         prev.snapshot_id,
                         snap.snapshot_id,
@@ -342,9 +428,12 @@ export function WeaveTimeline({
 
       {/* MOBILE: Vertical Woven SVG Timeline */}
       <div className="space-y-4 md:hidden">
-        {ordered.map((snap, i) => {
+        {visibleOrdered.map((snap, i) => {
           const incoming = transitions[i - 1];
           const isSelected = incoming?.changes.some((c) => c.change_id === selectedChangeId);
+          const primaryTypeLabel = incoming?.hasChange
+            ? t.changeTypes[incoming.changes[0].change_type] ?? t.results.changedTag
+            : undefined;
           return (
             <div key={snap.snapshot_id} className="relative ps-7">
               <svg
@@ -385,12 +474,13 @@ export function WeaveTimeline({
                 isEarliest={i === 0}
                 hasShift={Boolean(incoming?.hasChange)}
                 shiftCount={incoming?.changes.length ?? 0}
+                primaryChangeTypeLabel={primaryTypeLabel}
                 isSelected={Boolean(isSelected)}
                 lang={lang}
                 calendar={calendar}
                 numerals={numerals}
                 onSelect={() => {
-                  const prev = ordered[Math.max(0, i - 1)];
+                  const prev = visibleOrdered[Math.max(0, i - 1)];
                   onOpenComparison(
                     prev.snapshot_id,
                     snap.snapshot_id,
@@ -402,6 +492,24 @@ export function WeaveTimeline({
           );
         })}
       </div>
+
+      {hasHiddenOverflow && (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowAllNodes(true)}
+            className="min-h-[44px] sm:min-h-[38px] rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+          >
+            {t.results.showAllVersions} ({formatDigits(filteredOrdered.length, numerals)})
+          </button>
+        </div>
+      )}
+
+      {visibleOrdered.length === 1 && (
+        <div className="mt-4 rounded-[14px] border border-[var(--color-gold)]/50 bg-[var(--color-gold-soft)] p-4 text-xs text-[var(--text-primary)]">
+          {t.results.singleVersionNote}
+        </div>
+      )}
 
       {/* Hover / Focus Knot Preview Card */}
       {previewTransition && (
@@ -431,7 +539,7 @@ export function WeaveTimeline({
                     previewChange.change_id
                   )
                 }
-                className="min-h-[42px] rounded-[12px] bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-[var(--color-primary-contrast)] hover:opacity-90 transition cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] rounded-[12px] bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-[var(--color-primary-contrast)] hover:opacity-90 transition cursor-pointer"
               >
                 {t.results.openComparison}
               </button>

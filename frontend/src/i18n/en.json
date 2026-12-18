@@ -58,7 +58,12 @@
     "publishedTime": "Published",
     "openComparison": "Open comparison",
     "noChanges": "All retrieved snapshots matched without substantive wording edits.",
-    "rejectedTitle": "Unrelated captures kept separate"
+    "rejectedTitle": "Unrelated captures kept separate",
+    "noSnapshots": "No archived snapshots were retrieved for this investigation.",
+    "singleVersionNote": "Only one archived copy was retrieved. At least two snapshots are needed to trace textual changes.",
+    "filterAllVersions": "All versions",
+    "filterChangedOnly": "Changed only",
+    "showAllVersions": "Show all"
   },
   "comparison": {
     "title": "Word-by-Word Comparison",
@@ -75,7 +80,9 @@
     "selectChange": "Select a knot or change to inspect",
     "viewSnapshotA": "View earlier archived copy",
     "viewSnapshotB": "View later archived copy",
-    "allTypes": "All shifts"
+    "allTypes": "All shifts",
+    "emptyBefore": "No corresponding passage in the earlier snapshot.",
+    "emptyAfter": "Passage removed — absent from the later snapshot."
   },
   "memo": {
     "title": "Shareable Editor Memo",
@@ -100,7 +107,10 @@
     "noEarlierBody": "We checked the Internet Archive Wayback Machine and Memento for this submission, but could not retrieve at least two distinct archived versions to compare.",
     "noEarlierHint": "ATHAR AI never invents missing snapshots or synthetic timelines. Try another news URL or attach candidate article links.",
     "errorTitle": "Could not complete this trace",
-    "retry": "Try again"
+    "retry": "Try again",
+    "dismiss": "Dismiss",
+    "timeoutHint": "The archive source or language model took too long to respond. You can safely retry in a moment.",
+    "networkErrorHint": "Could not reach the ATHAR AI backend service. Check your connection or local server status."
   },
   "changeTypes": {
     "numeric_change": "Number change",

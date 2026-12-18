@@ -275,7 +275,7 @@ export function ClaimInput({
       <SaduDivider />
 
       {/* Recent Genuine Saved Traces */}
-      <section className="mx-auto max-w-4xl">
+      <section className="mx-auto min-h-[250px] max-w-4xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             {t.hero.recentTitle}
@@ -316,7 +316,7 @@ export function ClaimInput({
                       e.stopPropagation();
                       onDeleteSaved(item.investigation_id);
                     }}
-                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
+                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>

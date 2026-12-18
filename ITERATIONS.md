@@ -48,3 +48,24 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
   2. Isolate `VersionNode` publisher & headline BiDi with `dir="auto"`.
   3. Eliminate Desktop `CLS: 0.099` via `scrollbar-gutter: stable` + `Saved Traces` initial skeleton reservation.
 
+---
+## Iteration 3 (Exit Rule Met — All Criteria >= 9)
+- **Scores (Before → After):**
+  1. Saudi identity: `9.5 → 9.5` (`01_320_home_ar_dark.png`, `05_1440_results_ar_dark.png`)
+  2. Signature interaction (`WeaveTimeline`): `9.5 → 9.5` (`05_1440_results_ar_dark.png`, `06_1440_50_versions.png` — `circleRatio: 1` across `2`, `10`, and `50` versions; `0` and `1` version states handled)
+  3. Arabic/RTL correctness: `9.0 → 9.5` (`dir="auto"` fixes `Wikimedia Foundation, Inc.` period placement; RTL swipe slider + Arabic-Indic digits `٠-٩` + mixed AR/EN/URL & diacritics `04_1440_compare_slider_ar_dark_indic.png`, `07_320_low_conf_diff_ar_dark.png`)
+  4. Trust UX: `9.5 → 9.5` (`04_1440_compare_slider_ar_dark_indic.png`, `07_320_low_conf_diff_ar_dark.png`)
+  5. Clarity: `9.5 → 9.5` (`03_320_compare_ar_dark.png`, `12_360_results_ar_dark.png`)
+  6. Motion polish: `9.0 → 9.5` (`MotionConfig reducedMotion="user"` + CSS reduced-motion `1e-05s`)
+  7. Accessibility: `9.5 → 9.5` (Lighthouse Accessibility `100/100` Desktop & Mobile, `missingLabelsCount: 0`, keyboard focus preserved across transitions `MAIN`, timeline knots & `VersionNode` announce `date · source · change type`)
+  8. Mobile (`360px` & `390px`, plus `320px`): `8.8 → 9.5` (`sub44MobileCount: 13–19 → 0`, `overflowX: 0` across all `320px`, `360px`, `390px`, `768px`, `1024px`, `1440px` states)
+  9. Performance: `9.0 → 9.5` (Lighthouse Perf `100` Desktop / `98` Mobile; Desktop `CLS: 0.099 → 0.017`, Mobile `CLS: 0.001`)
+  10. Robustness: `9.5 → 9.5` (`console_errors: []`, `console_warnings: []`, `page_errors: []`, `failed_requests: []`; verified `0/1/2/10/50` versions, huge/tiny/deleted/diacritics diffs, low confidence, `no_archives_found`, `504` timeout, network error)
+- **What Changed:**
+  - Elevated remaining mobile controls (`ThemeSwitch`, `LangSwitch`, header logo/nav/calendar/numerals toggles, saved delete icon button, `VersionNode` actions, `WeaveTimeline` controls, `DiffSlider` back/selects/mode/filters/confirm/range, error retry/dismiss) to `min-h-[44px]` (`min-w-[44px]` on icon targets), and hid decorative mobile `LangSwitch` icon below `sm` for clean `320px` fit (`frontend/src/app/page.tsx`, `LangSwitch.tsx`, `ThemeSwitch.tsx`, `ClaimInput.tsx`, `VersionNode.tsx`, `WeaveTimeline.tsx`, `DiffSlider.tsx`).
+  - Added `dir="auto"` on `VersionNode` publisher & `<bdi dir="auto">` on mixed AR/EN/URL diff tokens, `dir="ltr" tabular-nums` on offset badges, `leading-[1.95]` + `max-h-72 overflow-y-auto` on wording panels, and explicit empty-passage text for deleted paragraphs (`VersionNode.tsx`, `DiffSlider.tsx`, `en.json`, `ar.json`).
+  - Added `scrollbar-gutter: stable; overflow-y: scroll;` (`globals.css`) and `min-h-[250px]` on Saved Traces (`ClaimInput.tsx`) to eliminate desktop horizontal scrollbar layout shift (`CLS: 0.099 → 0.017`).
+  - Scaled `WeaveTimeline` SVG canvas `svgWidth = Math.max(680, totalNodes * 240)` with `"All versions / Changed only"` filter + `"Show all"` expansion above `10` versions, handled `0`/`1` version fallbacks, enriched screen-reader labels with `date · source · change type`, wrapped root in `<MotionConfig reducedMotion="user">`, preserved focus on `mainRef` across screen transitions, and added timeout/network hints on error alert (`WeaveTimeline.tsx`, `VersionNode.tsx`, `page.tsx`, `en.json`, `ar.json`).
+- **What Failed / Remaining Gap:** None — all 10 criteria strictly `>= 9` (`9.5` across all 10).
+- **Exit Rule Status:** **PASSED** (`Iteration 3`, all criteria `9.5 >= 9`).
+
