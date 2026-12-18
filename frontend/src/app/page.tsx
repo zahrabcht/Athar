@@ -1,0 +1,494 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, ArrowLeft, Calendar, Hash, Layers, ShieldAlert } from "lucide-react";
+import { ClaimInput } from "@/components/ClaimInput";
+import { DiffSlider } from "@/components/DiffSlider";
+import { DiagnosticsPanel } from "@/components/EvalAndDiagnostics";
+import { LangSwitch } from "@/components/LangSwitch";
+import { MemoCard } from "@/components/MemoCard";
+import { SaduBackdrop } from "@/components/SaduPatterns";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { WeaveLoading } from "@/components/WeaveLoading";
+import { WeaveTimeline } from "@/components/WeaveTimeline";
+import {
+  CalendarSystem,
+  dictionaries,
+  NumeralMode,
+  ThemeMode,
+} from "@/i18n";
+import { atharApi, buildDemoInvestigation } from "@/lib/atharApi";
+import {
+  InvestigationResult,
+  InvestigationSummary,
+  ScreenId,
+  UILanguage,
+} from "@/lib/types";
+
+export default function AtharApp() {
+  const [lang, setLang] = useState<UILanguage>("en");
+  const [theme, setTheme] = useState<ThemeMode>("light");
+  const [calendar, setCalendar] = useState<CalendarSystem>("gregory");
+  const [numerals, setNumerals] = useState<NumeralMode>("western");
+  const [screen, setScreen] = useState<ScreenId>("home");
+
+  const [inputText, setInputText] = useState("");
+  const [candidateUrlsText, setCandidateUrlsText] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [accelerating, setAccelerating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const [history, setHistory] = useState<InvestigationSummary[]>([]);
+  const [activeInvestigation, setActiveInvestigation] = useState<InvestigationResult | null>(null);
+  const [selectedSnapAId, setSelectedSnapAId] = useState("");
+  const [selectedSnapBId, setSelectedSnapBId] = useState("");
+  const [selectedChangeId, setSelectedChangeId] = useState("");
+  const [confirmedChangeIds, setConfirmedChangeIds] = useState<Record<string, boolean>>({});
+
+  const t = dictionaries[lang];
+
+  // Sync document direction, language, and light/dark theme tokens
+  useEffect(() => {
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      const items = await atharApi.listInvestigations();
+      setHistory(items);
+    } catch {
+      // Backend might not be reachable in static-only preview
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  const bindInvestigation = (res: InvestigationResult, targetScreen: ScreenId = "results") => {
+    setActiveInvestigation(res);
+    if (res.snapshots.length >= 2) {
+      setSelectedSnapAId(res.snapshots[0].snapshot_id);
+      setSelectedSnapBId(res.snapshots[1].snapshot_id);
+    } else if (res.snapshots.length === 1) {
+      setSelectedSnapAId(res.snapshots[0].snapshot_id);
+      setSelectedSnapBId(res.snapshots[0].snapshot_id);
+    } else {
+      setSelectedSnapAId("");
+      setSelectedSnapBId("");
+    }
+    const firstChg = res.verified_changes[0] ?? res.possible_changes[0];
+    setSelectedChangeId(firstChg?.change_id ?? "");
+    setScreen(targetScreen);
+  };
+
+  const handleSubmit = async () => {
+    setErrorMsg("");
+    setAccelerating(true);
+    // Let desert footprints visibly accelerate briefly before entering weaving screen
+    setTimeout(() => setIsSubmitting(true), 260);
+    try {
+      const candidateUrls = candidateUrlsText
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await atharApi.investigate({
+        input_text: inputText,
+        ui_language: lang,
+        max_snapshots: 6,
+        candidate_urls: candidateUrls,
+      });
+      bindInvestigation(res, "results");
+      await loadHistory();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not complete request.");
+      setScreen("home");
+    } finally {
+      setIsSubmitting(false);
+      setAccelerating(false);
+    }
+  };
+
+  const handleSelectSaved = async (id: string) => {
+    setErrorMsg("");
+    setIsSubmitting(true);
+    try {
+      const full = await atharApi.getInvestigation(id);
+      setInputText(full.input_text);
+      bindInvestigation(full, "results");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to open trace.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteSaved = async (id: string) => {
+    try {
+      await atharApi.deleteInvestigation(id);
+      if (activeInvestigation?.investigation_id === id) {
+        setActiveInvestigation(null);
+      }
+      await loadHistory();
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleLaunchDemo = () => {
+    setErrorMsg("");
+    const demo = buildDemoInvestigation(lang);
+    setInputText(demo.input_text);
+    bindInvestigation(demo, "results");
+  };
+
+  const handleToggleConfirm = (changeId: string) => {
+    setConfirmedChangeIds((prev) => ({
+      ...prev,
+      [changeId]: !prev[changeId],
+    }));
+  };
+
+  return (
+    <div
+      className={`min-h-screen flex flex-col ${lang === "ar" ? "font-arabic" : "font-latin"}`}
+    >
+      {/* Editorial Top Header */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border-sand)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          {/* Brand */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setScreen("home")}
+              className="flex items-center gap-2.5 text-start cursor-pointer"
+            >
+              {/* Minimalist Sadu-diamond trace mark (non-cliché, no religious/flag motifs) */}
+              <span className="flex h-9 w-9 items-center justify-center rounded-[12px] border border-[var(--color-gold)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="12,3 20,12 12,21 4,12" stroke="var(--color-gold)" />
+                  <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+                </svg>
+              </span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-base font-bold tracking-wide text-[var(--text-primary)]">
+                    {t.brand.name}
+                  </span>
+                  <span className="text-[var(--text-muted)]">|</span>
+                  <span className="font-display text-base font-bold text-[var(--color-primary)]">
+                    {t.brand.arabicName}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[var(--text-secondary)]">{t.brand.concept}</p>
+              </div>
+            </button>
+          </div>
+
+          {/* 3 Primary Screens + Optional Diagnostics/Eval */}
+          <nav
+            aria-label="Primary navigation"
+            className="flex items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] p-1 text-xs font-semibold"
+          >
+            <button
+              type="button"
+              onClick={() => setScreen("home")}
+              className={`min-h-[38px] rounded-[9px] px-3.5 py-1.5 transition cursor-pointer ${
+                screen === "home"
+                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {t.nav.home}
+            </button>
+
+            <button
+              type="button"
+              disabled={!activeInvestigation}
+              onClick={() => setScreen("results")}
+              className={`min-h-[38px] rounded-[9px] px-3.5 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                screen === "results"
+                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {t.nav.results}
+            </button>
+
+            <button
+              type="button"
+              disabled={!activeInvestigation || activeInvestigation.snapshots.length < 2}
+              onClick={() => setScreen("comparison")}
+              className={`min-h-[38px] rounded-[9px] px-3.5 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                screen === "comparison"
+                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {t.nav.comparison}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setScreen("diagnostics")}
+              className={`hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 transition cursor-pointer ${
+                screen === "diagnostics"
+                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {t.nav.diagnostics}
+            </button>
+
+            <Link
+              href="/eval"
+              className="hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+            >
+              {t.nav.eval}
+            </Link>
+          </nav>
+
+          {/* Switches: Hijri/Gregorian · Digits ٠-٩/0-9 · Theme · Language */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setCalendar((c) => (c === "gregory" ? "islamic-umalqura" : "gregory"))
+              }
+              title={calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+            >
+              <Calendar className="h-3.5 w-3.5 text-[var(--color-gold-text)]" aria-hidden="true" />
+              <span>{calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setNumerals((n) => (n === "western" ? "arabic-indic" : "western"))}
+              title="Toggle numeral system"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono-code text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+            >
+              <Hash className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+              <span>{numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}</span>
+            </button>
+
+            <ThemeSwitch
+              theme={theme}
+              lang={lang}
+              onToggle={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+            />
+            <LangSwitch lang={lang} onChange={setLang} />
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Explicit DEMO / تجريبي Banner whenever viewing sample fixture */}
+        {activeInvestigation?.is_demo && screen !== "home" && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[var(--color-gold)] bg-[var(--color-gold-soft)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="whitespace-nowrap shrink-0 rounded bg-[var(--color-gold)] px-2.5 py-1 text-[11px] font-bold text-[#14213D]">
+                DEMO / تجريبي
+              </span>
+              <span>{t.hero.demoBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveInvestigation(null);
+                setInputText("");
+                setScreen("home");
+              }}
+              className="min-h-[36px] px-2 underline cursor-pointer"
+            >
+              {t.nav.backHome}
+            </button>
+          </div>
+        )}
+
+        {/* Respectful Error Banner */}
+        {errorMsg && (
+          <div
+            role="alert"
+            className="mb-5 flex items-start gap-3 rounded-[16px] border border-[var(--color-alert)]/45 bg-[var(--color-alert-soft)] p-4 text-sm text-[var(--text-primary)]"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-alert)]" />
+            <div className="flex-1">
+              <p className="font-bold">{t.states.errorTitle}</p>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{errorMsg}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorMsg("")}
+              className="text-xs font-semibold underline cursor-pointer"
+            >
+              {t.states.retry}
+            </button>
+          </div>
+        )}
+
+        {isSubmitting ? (
+          <WeaveLoading lang={lang} />
+        ) : screen === "diagnostics" ? (
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => setScreen(activeInvestigation ? "results" : "home")}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
+              {t.nav.backHome}
+            </button>
+            <DiagnosticsPanel lang={lang} activeInvestigation={activeInvestigation} />
+          </div>
+        ) : screen === "home" || !activeInvestigation ? (
+          <ClaimInput
+            lang={lang}
+            calendar={calendar}
+            numerals={numerals}
+            inputText={inputText}
+            setInputText={setInputText}
+            candidateUrlsText={candidateUrlsText}
+            setCandidateUrlsText={setCandidateUrlsText}
+            isSubmitting={isSubmitting}
+            accelerating={accelerating}
+            history={history}
+            onSubmit={handleSubmit}
+            onSelectSaved={handleSelectSaved}
+            onDeleteSaved={handleDeleteSaved}
+            onLaunchDemo={handleLaunchDemo}
+          />
+        ) : activeInvestigation.status === "no_archives_found" ? (
+          /* Respectful "No Earlier Version Found" State */
+          <section className="athar-card relative overflow-hidden p-8 text-center">
+            <SaduBackdrop />
+            <div className="relative z-10 mx-auto max-w-xl space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-gold)] bg-[var(--color-gold-soft)] text-[var(--color-alert)]">
+                <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                {t.states.noEarlierTitle}
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)]" dir="auto">
+                {(lang === "ar"
+                  ? activeInvestigation.empty_state_message_ar
+                  : activeInvestigation.empty_state_message_en) || t.states.noEarlierBody}
+              </p>
+              <p className="text-xs text-[var(--text-muted)]">{t.states.noEarlierHint}</p>
+
+              {activeInvestigation.diagnostics.discovery_notes.length > 0 && (
+                <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-3 text-start font-mono-code text-[11px] text-[var(--text-secondary)]">
+                  {activeInvestigation.diagnostics.discovery_notes.map((n, idx) => (
+                    <div key={idx}>• {n}</div>
+                  ))}
+                </div>
+              )}
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setScreen("home")}
+                  className="inline-flex items-center gap-2 rounded-[12px] bg-[var(--color-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--color-primary-contrast)] cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
+                  {t.nav.backHome}
+                </button>
+              </div>
+            </div>
+          </section>
+        ) : screen === "results" ? (
+          /* SCREEN 2: RESULTS (MemoCard + Signature Woven Timeline) */
+          <div className="space-y-6">
+            <MemoCard
+              investigation={activeInvestigation}
+              lang={lang}
+              numerals={numerals}
+            />
+
+            <WeaveTimeline
+              investigation={activeInvestigation}
+              lang={lang}
+              calendar={calendar}
+              numerals={numerals}
+              selectedChangeId={selectedChangeId}
+              onOpenComparison={(aId, bId, changeId) => {
+                setSelectedSnapAId(aId);
+                setSelectedSnapBId(bId);
+                if (changeId) setSelectedChangeId(changeId);
+                setScreen("comparison");
+              }}
+            />
+          </div>
+        ) : (
+          /* SCREEN 3: COMPARISON (Side-by-side + Draggable Slider) */
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setScreen("results")}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                <span>{t.nav.results}</span>
+              </button>
+
+              <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <Layers className="h-3.5 w-3.5 text-[var(--color-gold)]" aria-hidden="true" />
+                <span>{t.comparison.title}</span>
+              </div>
+            </div>
+
+            <DiffSlider
+              investigation={activeInvestigation}
+              lang={lang}
+              calendar={calendar}
+              numerals={numerals}
+              selectedSnapAId={selectedSnapAId}
+              selectedSnapBId={selectedSnapBId}
+              selectedChangeId={selectedChangeId}
+              confirmedChangeIds={confirmedChangeIds}
+              onSelectChangeId={setSelectedChangeId}
+              onChangePair={(aId, bId) => {
+                setSelectedSnapAId(aId);
+                setSelectedSnapBId(bId);
+              }}
+              onToggleConfirm={handleToggleConfirm}
+            />
+          </div>
+        )}
+      </main>
+
+      {/* Persistent Editorial Trust Footer */}
+      <footer className="border-t border-[var(--border-sand)] bg-[var(--bg-surface)]/80 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-[var(--text-secondary)] sm:px-6">
+          <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+            <span className="h-2 w-2 rotate-45 bg-[var(--color-primary)]" aria-hidden="true" />
+            <span>{t.trust.footer}</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/eval"
+              className="inline-flex min-h-[38px] items-center hover:text-[var(--color-primary)] hover:underline"
+            >
+              {t.nav.eval}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setScreen("diagnostics")}
+              className="inline-flex min-h-[38px] items-center hover:text-[var(--color-primary)] hover:underline cursor-pointer"
+            >
+              {t.nav.diagnostics}
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

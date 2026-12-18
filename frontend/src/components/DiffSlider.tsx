@@ -1,0 +1,485 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Check, CheckCircle2, Columns2, ExternalLink, MoveHorizontal } from "lucide-react";
+import {
+  CalendarSystem,
+  dictionaries,
+  formatAtharDate,
+  formatDigits,
+  NumeralMode,
+} from "@/i18n";
+import {
+  InvestigationResult,
+  UILanguage,
+  VerifiedChange,
+  WordDiffToken,
+} from "@/lib/types";
+import { ChangeChip } from "./ChangeChip";
+import { ConfidenceBadge } from "./ConfidenceBadge";
+
+interface DiffSliderProps {
+  investigation: InvestigationResult;
+  lang: UILanguage;
+  calendar: CalendarSystem;
+  numerals: NumeralMode;
+  selectedSnapAId: string;
+  selectedSnapBId: string;
+  selectedChangeId: string;
+  confirmedChangeIds: Record<string, boolean>;
+  onSelectChangeId: (id: string) => void;
+  onChangePair: (aId: string, bId: string) => void;
+  onToggleConfirm: (changeId: string) => void;
+}
+
+function HighlightedWording({
+  tokens,
+  fallbackText,
+  mode,
+  lang,
+}: {
+  tokens: WordDiffToken[];
+  fallbackText: string;
+  mode: "before" | "after";
+  lang: UILanguage;
+}) {
+  if (!tokens || tokens.length === 0) {
+    return (
+      <span dir="auto" className={lang === "ar" ? "font-arabic" : "font-latin"}>
+        {fallbackText}
+      </span>
+    );
+  }
+  return (
+    <span dir="auto" className={lang === "ar" ? "font-arabic" : "font-latin"}>
+      {tokens.map((tok, i) => {
+        if (tok.op === "equal") return <span key={i}>{tok.text} </span>;
+        if (tok.op === "delete" && mode === "before") {
+          return (
+            <span
+              key={i}
+              className="mx-0.5 my-0.5 inline-block whitespace-nowrap rounded-[4px] border-b-2 border-[var(--color-alert)] bg-[var(--color-alert-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]"
+            >
+              {tok.text}
+            </span>
+          );
+        }
+        if (tok.op === "insert" && mode === "after") {
+          return (
+            <span
+              key={i}
+              className="mx-0.5 my-0.5 inline-block whitespace-nowrap rounded-[4px] border-b-2 border-[var(--color-primary)] bg-[var(--color-primary-soft)] px-1.5 py-0.5 font-medium text-[var(--text-primary)]"
+            >
+              {tok.text}
+            </span>
+          );
+        }
+        return null;
+      })}
+    </span>
+  );
+}
+
+/**
+ * Comparison view supporting Side-by-Side and Draggable Split-Pane Slider modes,
+ * underlined word diffs, WCAG AA contrast, offsets, and human confirmation.
+ */
+export function DiffSlider({
+  investigation,
+  lang,
+  calendar,
+  numerals,
+  selectedSnapAId,
+  selectedSnapBId,
+  selectedChangeId,
+  confirmedChangeIds,
+  onSelectChangeId,
+  onChangePair,
+  onToggleConfirm,
+}: DiffSliderProps) {
+  const t = dictionaries[lang];
+  const [viewMode, setViewMode] = useState<"side" | "slider">("side");
+  const [sliderPct, setSliderPct] = useState<number>(50);
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+
+  const allChanges = useMemo(
+    () => [...investigation.verified_changes, ...investigation.possible_changes],
+    [investigation.verified_changes, investigation.possible_changes]
+  );
+
+  const pairChanges = useMemo(() => {
+    return allChanges.filter((c) => {
+      const pairOk =
+        (!selectedSnapAId || c.source_snapshot_a === selectedSnapAId) &&
+        (!selectedSnapBId || c.source_snapshot_b === selectedSnapBId);
+      const typeOk = typeFilter === "all" || c.change_type === typeFilter;
+      return pairOk && typeOk;
+    });
+  }, [allChanges, selectedSnapAId, selectedSnapBId, typeFilter]);
+
+  const activeChange: VerifiedChange | undefined =
+    pairChanges.find((c) => c.change_id === selectedChangeId) ||
+    pairChanges[0] ||
+    allChanges[0];
+
+  const uniqueTypes = Array.from(new Set(allChanges.map((c) => c.change_type)));
+
+  return (
+    <section aria-label={t.comparison.title} className="space-y-5">
+      {/* Toolbar: Snapshot selector + Mode toggle */}
+      <div className="athar-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <label className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-[var(--text-secondary)]">
+              {t.comparison.beforeLabel}:
+            </span>
+            <select
+              value={selectedSnapAId}
+              onChange={(e) => onChangePair(e.target.value, selectedSnapBId)}
+              className="min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
+            >
+              {investigation.snapshots.map((s, idx) => (
+                <option key={s.snapshot_id} value={s.snapshot_id}>
+                  {`${formatAtharDate(s.capture_iso, lang, calendar, numerals)} · (${formatDigits(idx + 1, numerals)})`}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-[var(--text-secondary)]">
+              {t.comparison.afterLabel}:
+            </span>
+            <select
+              value={selectedSnapBId}
+              onChange={(e) => onChangePair(selectedSnapAId, e.target.value)}
+              className="min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
+            >
+              {investigation.snapshots.map((s, idx) => (
+                <option key={s.snapshot_id} value={s.snapshot_id}>
+                  {`${formatAtharDate(s.capture_iso, lang, calendar, numerals)} · (${formatDigits(idx + 1, numerals)})`}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div
+          role="group"
+          aria-label={t.comparison.title}
+          className="inline-flex rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-1 text-xs font-semibold"
+        >
+          <button
+            type="button"
+            onClick={() => setViewMode("side")}
+            aria-pressed={viewMode === "side"}
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+              viewMode === "side"
+                ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.comparison.modeSideBySide}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("slider")}
+            aria-pressed={viewMode === "slider"}
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+              viewMode === "slider"
+                ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <MoveHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.comparison.modeSlider}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Category Filter Pills + Color Underline Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTypeFilter("all")}
+            className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              typeFilter === "all"
+                ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
+                : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+            }`}
+          >
+            {t.comparison.allTypes}
+          </button>
+          {uniqueTypes.map((ct) => (
+            <button
+              key={ct}
+              type="button"
+              onClick={() => setTypeFilter(ct)}
+              className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                typeFilter === ct
+                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                  : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+              }`}
+            >
+              {t.changeTypes[ct]}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
+          <span className="border-b-2 border-[var(--color-alert)] pb-0.5">
+            {t.comparison.removedLegend}
+          </span>
+          <span className="border-b-2 border-[var(--color-primary)] pb-0.5">
+            {t.comparison.addedLegend}
+          </span>
+        </div>
+      </div>
+
+      {!activeChange ? (
+        <div className="athar-card p-8 text-center text-sm text-[var(--text-secondary)]">
+          {t.results.noChanges}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Change Selector List */}
+          <div className="space-y-2.5 lg:col-span-4">
+            {pairChanges.map((chg) => {
+              const selected = chg.change_id === activeChange.change_id;
+              const confirmed = Boolean(confirmedChangeIds[chg.change_id]);
+              return (
+                <button
+                  key={chg.change_id}
+                  type="button"
+                  onClick={() => onSelectChangeId(chg.change_id)}
+                  className={`athar-card w-full p-4 text-start transition cursor-pointer ${
+                    selected
+                      ? "border-[var(--color-gold)] ring-1 ring-[var(--color-gold)]"
+                      : "hover:border-[var(--color-primary)]"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <ChangeChip type={chg.change_type} lang={lang} />
+                    {confirmed && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-primary)]">
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        {t.comparison.confirmedMatch}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-xs text-[var(--text-primary)]" dir="auto">
+                    {lang === "ar" ? chg.explanation_ar : chg.explanation_en}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Comparison Workbench */}
+          <div className="athar-card space-y-5 p-5 sm:p-6 lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-sand)] pb-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <ChangeChip type={activeChange.change_type} lang={lang} />
+                <ConfidenceBadge
+                  score={activeChange.evidence_quality.computed_score}
+                  status={activeChange.verification_status}
+                  lang={lang}
+                  numerals={numerals}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onToggleConfirm(activeChange.change_id)}
+                aria-pressed={Boolean(confirmedChangeIds[activeChange.change_id])}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+                  confirmedChangeIds[activeChange.change_id]
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                    : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--color-primary)]"
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {confirmedChangeIds[activeChange.change_id]
+                    ? t.comparison.confirmedMatch
+                    : t.comparison.confirmMatch}
+                </span>
+              </button>
+            </div>
+
+            <p className="text-sm font-medium text-[var(--text-primary)]" dir="auto">
+              {lang === "ar" ? activeChange.explanation_ar : activeChange.explanation_en}
+            </p>
+
+            {/* SIDE-BY-SIDE OR DRAGGABLE SPLIT-PANE SLIDER (never slices words mid-character) */}
+            {viewMode === "side" ? (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="rounded-[14px] border border-[var(--color-alert)]/40 bg-[var(--bg-elevated)] p-4">
+                  <div className="mb-2 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[var(--color-alert)]">
+                      {t.comparison.beforeLabel}
+                    </span>
+                    <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                      [{formatDigits(activeChange.before_offset_start, numerals)}:
+                      {formatDigits(activeChange.before_offset_end, numerals)}]
+                    </span>
+                  </div>
+                  <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                    <HighlightedWording
+                      tokens={activeChange.word_diff_tokens}
+                      fallbackText={activeChange.before_text || "—"}
+                      mode="before"
+                      lang={lang}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-[14px] border border-[var(--color-primary)]/40 bg-[var(--bg-elevated)] p-4">
+                  <div className="mb-2 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[var(--color-primary)]">
+                      {t.comparison.afterLabel}
+                    </span>
+                    <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                      [{formatDigits(activeChange.after_offset_start, numerals)}:
+                      {formatDigits(activeChange.after_offset_end, numerals)}]
+                    </span>
+                  </div>
+                  <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                    <HighlightedWording
+                      tokens={activeChange.word_diff_tokens}
+                      fallbackText={activeChange.after_text || "—"}
+                      mode="after"
+                      lang={lang}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Interactive Draggable Split-Pane Comparison Slider */
+              <div className="space-y-3">
+                <div className="relative overflow-hidden rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg-elevated)]">
+                  <div
+                    className="grid grid-cols-1 md:grid-cols-[minmax(0,var(--split-left))_4px_minmax(0,1fr)]"
+                    style={
+                      {
+                        "--split-left": `${sliderPct}%`,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="min-w-0 p-4 sm:p-5">
+                      <div className="mb-2 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[var(--color-alert)]">
+                          {t.comparison.beforeLabel}
+                        </span>
+                        <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                          {formatDigits(sliderPct, numerals)}%
+                        </span>
+                      </div>
+                      <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                        <HighlightedWording
+                          tokens={activeChange.word_diff_tokens}
+                          fallbackText={activeChange.before_text || "—"}
+                          mode="before"
+                          lang={lang}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Visual Najdi Gold Split Bar */}
+                    <div
+                      aria-hidden="true"
+                      className="hidden md:flex items-center justify-center bg-[var(--color-gold)]/70"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 rotate-45 items-center justify-center rounded-[4px] border border-[var(--color-gold)] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+                        <MoveHorizontal className="h-3 w-3 -rotate-45" />
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 border-t border-[var(--border-sand)] md:border-t-0 p-4 sm:p-5">
+                      <div className="mb-2 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[var(--color-primary)]">
+                          {t.comparison.afterLabel}
+                        </span>
+                        <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                          {formatDigits(100 - sliderPct, numerals)}%
+                        </span>
+                      </div>
+                      <div className="text-sm leading-relaxed text-[var(--text-primary)]">
+                        <HighlightedWording
+                          tokens={activeChange.word_diff_tokens}
+                          fallbackText={activeChange.after_text || "—"}
+                          mode="after"
+                          lang={lang}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accessible Range Control */}
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-semibold text-[var(--color-alert)]">
+                    {t.comparison.beforeLabel}
+                  </span>
+                  <input
+                    type="range"
+                    min={25}
+                    max={75}
+                    value={sliderPct}
+                    onChange={(e) => setSliderPct(Number(e.target.value))}
+                    aria-label={t.comparison.sliderLabel}
+                    className="h-2 flex-1 cursor-pointer accent-[var(--color-gold)]"
+                  />
+                  <span className="text-xs font-semibold text-[var(--color-primary)]">
+                    {t.comparison.afterLabel}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Provenance Links & Capture Dates (Trust Layer) */}
+            <div className="grid grid-cols-1 gap-3 border-t border-[var(--border-sand)] pt-4 text-xs sm:grid-cols-2">
+              <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-3.5">
+                <div className="text-[var(--text-secondary)]">
+                  {t.results.captureTime}:{" "}
+                  <span className="font-mono-code text-[var(--text-primary)]">
+                    {formatAtharDate(activeChange.capture_timestamp_a, lang, calendar, numerals)}
+                  </span>
+                </div>
+                <a
+                  href={activeChange.archive_url_a}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-flex min-h-[36px] items-center gap-1 font-semibold text-[var(--color-primary)] hover:underline"
+                >
+                  <span>{t.comparison.viewSnapshotA}</span>
+                  <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                </a>
+              </div>
+
+              <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-3.5">
+                <div className="text-[var(--text-secondary)]">
+                  {t.results.captureTime}:{" "}
+                  <span className="font-mono-code text-[var(--text-primary)]">
+                    {formatAtharDate(activeChange.capture_timestamp_b, lang, calendar, numerals)}
+                  </span>
+                </div>
+                <a
+                  href={activeChange.archive_url_b}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-flex min-h-[36px] items-center gap-1 font-semibold text-[var(--color-primary)] hover:underline"
+                >
+                  <span>{t.comparison.viewSnapshotB}</span>
+                  <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

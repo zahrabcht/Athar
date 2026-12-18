@@ -1,0 +1,135 @@
+"use client";
+
+import { motion, useReducedMotion } from "framer-motion";
+
+/**
+ * Abstract Najdi / Sadu geometric background tile (triangles, diamonds, stepped lines).
+ * Rendered strictly at 4-6% opacity for calm editorial readability.
+ */
+export function SaduBackdrop({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+      style={{ opacity: "var(--pattern-opacity)" }}
+    >
+      <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern
+            id="sadu-najdi-tile"
+            width="64"
+            height="64"
+            patternUnits="userSpaceOnUse"
+          >
+            {/* Stepped Najdi border lines */}
+            <path
+              d="M0 16 H16 V8 H48 V16 H64 M0 48 H16 V56 H48 V48 H64"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            {/* Sadu central diamond & inner triangles */}
+            <polygon
+              points="32,14 48,32 32,50 16,32"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            <polygon
+              points="32,22 40,32 32,42 24,32"
+              fill="currentColor"
+              fillOpacity="0.45"
+            />
+            <polygon points="0,32 8,24 8,40" fill="currentColor" fillOpacity="0.35" />
+            <polygon points="64,32 56,24 56,40" fill="currentColor" fillOpacity="0.35" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#sadu-najdi-tile)" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Clean Sadu stepped geometric section divider.
+ */
+export function SaduDivider() {
+  return (
+    <div className="my-4 flex items-center gap-3" aria-hidden="true">
+      <div className="h-px flex-1 bg-[var(--border-sand)]" />
+      <svg viewBox="0 0 84 16" className="h-3.5 w-20 text-[var(--color-gold)]">
+        <path
+          d="M2 8 H18 L24 3 L30 8 L36 13 L42 8 L48 3 L54 8 L60 13 L66 8 H82"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polygon points="42,4 46,8 42,12 38,8" fill="currentColor" />
+      </svg>
+      <div className="h-px flex-1 bg-[var(--border-sand)]" />
+    </div>
+  );
+}
+
+/**
+ * Subtle line of desert footprints crossing behind the hero input.
+ * Speeds up smoothly when `accelerating` is true; stays static under prefers-reduced-motion.
+ */
+export function DesertFootprintsTrail({ accelerating }: { accelerating: boolean }) {
+  const prefersReduced = useReducedMotion();
+  const footprints = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-center overflow-hidden opacity-25"
+    >
+      <svg viewBox="0 0 560 44" className="h-10 w-full max-w-2xl text-[var(--text-secondary)]">
+        <path
+          d="M10 24 Q140 12 280 24 T550 22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.9"
+          strokeDasharray="3 6"
+          opacity="0.45"
+        />
+        {footprints.map((idx) => {
+          const baseX = 36 + idx * 70;
+          const isUpper = idx % 2 === 0;
+          const y = isUpper ? 14 : 26;
+          return (
+            <motion.g
+              key={idx}
+              initial={{ opacity: 0.25 }}
+              animate={
+                prefersReduced
+                  ? { opacity: 0.45 }
+                  : {
+                      opacity: [0.18, 0.72, 0.18],
+                      x: accelerating ? [0, 14, 0] : [0, 3, 0],
+                    }
+              }
+              transition={
+                prefersReduced
+                  ? undefined
+                  : {
+                      duration: accelerating ? 0.65 : 2.8,
+                      repeat: Infinity,
+                      delay: idx * (accelerating ? 0.08 : 0.35),
+                      ease: "easeInOut",
+                    }
+              }
+              transform={`translate(${baseX}, ${y}) rotate(${isUpper ? -6 : 6})`}
+            >
+              {/* Minimalist stylized sand footprint */}
+              <ellipse cx="0" cy="0" rx="5.5" ry="3.2" fill="currentColor" />
+              <ellipse cx="-7" cy="0" rx="2.6" ry="2.2" fill="currentColor" opacity="0.85" />
+            </motion.g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

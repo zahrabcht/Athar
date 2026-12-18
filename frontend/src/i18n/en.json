@@ -1,0 +1,119 @@
+{
+  "brand": {
+    "name": "ATHAR AI",
+    "arabicName": "أثر",
+    "concept": "Every story leaves a trace."
+  },
+  "nav": {
+    "home": "Check",
+    "results": "Trace",
+    "comparison": "Compare",
+    "eval": "Eval",
+    "diagnostics": "Diagnostics",
+    "backHome": "New check"
+  },
+  "toggles": {
+    "themeLight": "Desert Sand",
+    "themeDark": "Night Indigo",
+    "gregorian": "Gregorian",
+    "hijri": "Hijri",
+    "digitsWestern": "0-9",
+    "digitsArabic": "٠-٩",
+    "switchLang": "Switch language to Arabic"
+  },
+  "hero": {
+    "eyebrow": "ARCHIVAL STORY TRACE",
+    "title": "Follow how a story changed, thread by thread.",
+    "subtitle": "Paste a news link or a claim in Arabic or English. We gather archived snapshots, weave their chronological order, and highlight the exact words that shifted.",
+    "inputLabel": "Claim or news article link",
+    "placeholder": "Paste a claim or a link",
+    "verifyNow": "Verify now",
+    "attachUrls": "Attach candidate article links",
+    "candidateLabel": "Optional article URLs to trace for this claim (one per line)",
+    "probeChecking": "Checking live archives (Wayback CDX & Memento)...",
+    "probeAvailable": "Archived snapshots found",
+    "probeUnavailable": "No archived snapshots found for this URL yet",
+    "recentTitle": "Saved Traces",
+    "emptyRecent": "No traces yet. Paste a real news URL above or preview the clearly labeled demo sample.",
+    "livePresets": "Try real archived articles",
+    "demoButton": "Preview DEMO / تجريبي sample",
+    "demoBanner": "DEMO / تجريبي — Sample data illustrating the Saudi non-oil exports case, not live archive search."
+  },
+  "loading": {
+    "title": "Weaving the story timeline",
+    "steps": [
+      "Finding versions…",
+      "Matching copies…",
+      "Comparing wording…"
+    ]
+  },
+  "results": {
+    "timelineTitle": "Woven Story Timeline",
+    "timelineSubtitle": "Green threads follow unchanged continuity; terracotta knots mark verified textual shifts. Hover or focus any knot to preview, or select to compare.",
+    "earliestTag": "Earliest copy found",
+    "changedTag": "Thread shifted",
+    "unchangedTag": "Continuity",
+    "viewArchived": "View archived copy",
+    "captureTime": "Captured",
+    "publishedTime": "Published",
+    "openComparison": "Open comparison",
+    "noChanges": "All retrieved snapshots matched without substantive wording edits.",
+    "rejectedTitle": "Unrelated captures kept separate"
+  },
+  "comparison": {
+    "title": "Word-by-Word Comparison",
+    "beforeLabel": "Earlier snapshot",
+    "afterLabel": "Later snapshot",
+    "sliderLabel": "Drag slider between earlier and later wording",
+    "modeSideBySide": "Side by side",
+    "modeSlider": "Swipe slider",
+    "removedLegend": "Removed wording",
+    "addedLegend": "Added wording",
+    "offsetsLabel": "Exact character offsets",
+    "confirmMatch": "Confirm this match",
+    "confirmedMatch": "Confirmed by reviewer",
+    "selectChange": "Select a knot or change to inspect",
+    "viewSnapshotA": "View earlier archived copy",
+    "viewSnapshotB": "View later archived copy",
+    "allTypes": "All shifts"
+  },
+  "memo": {
+    "title": "Shareable Editor Memo",
+    "origin": "Origin",
+    "whatChanged": "What changed",
+    "limits": "Limits",
+    "originCaveat": "Earliest archived version found may differ from first original publication.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "exportPdf": "Export PDF",
+    "exportMd": "Markdown",
+    "words": "words"
+  },
+  "trust": {
+    "footer": "The tool shows, you decide",
+    "verified": "Verified trace",
+    "needsHumanCheck": "Needs human check",
+    "confidence": "Evidence confidence"
+  },
+  "states": {
+    "noEarlierTitle": "No earlier version found",
+    "noEarlierBody": "We checked the Internet Archive Wayback Machine and Memento for this submission, but could not retrieve at least two distinct archived versions to compare.",
+    "noEarlierHint": "ATHAR AI never invents missing snapshots or synthetic timelines. Try another news URL or attach candidate article links.",
+    "errorTitle": "Could not complete this trace",
+    "retry": "Try again"
+  },
+  "changeTypes": {
+    "numeric_change": "Number change",
+    "attribution_change": "Attribution shift",
+    "quote_altered": "Quote altered",
+    "softened": "Wording softened",
+    "escalated": "Wording escalated",
+    "deleted_passage": "Passage removed",
+    "added_passage": "Passage added",
+    "headline_change": "Headline changed",
+    "typo_or_cosmetic": "Typo / cosmetic",
+    "correction_with_notice": "Correction noticed",
+    "stealth_edit": "Unannotated edit",
+    "uncertain": "Needs human check"
+  }
+}

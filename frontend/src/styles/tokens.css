@@ -1,0 +1,74 @@
+/* ============================================================================
+ * ATHAR AI (أثر) — Design Tokens
+ * Concept: "Every story leaves a trace."
+ * Palette: Desert Sand, Deep Palm Green, Najdi Terracotta, Muted Gold, Night Indigo
+ * All foreground text tokens calibrated for >= 4.5:1 WCAG AA contrast.
+ * ============================================================================ */
+
+:root,
+[data-theme="light"] {
+  --bg-canvas: #F4EBDD;
+  --bg-surface: #FAF5EC;
+  --bg-subtle: #EDE1CF;
+  --bg-elevated: #FFFDF8;
+
+  --border-sand: #D8C9B4;
+  --border-strong: #B8A78E;
+
+  --color-primary: #0F5132;
+  --color-primary-soft: rgba(15, 81, 50, 0.11);
+  --color-primary-contrast: #FAF5EC;
+
+  --color-alert: #9E3E28; /* Darkened Najdi terracotta for >= 5.5:1 AA on #FAF5EC/#FFFDF8 */
+  --color-alert-stroke: #B5533C;
+  --color-alert-soft: rgba(181, 83, 60, 0.13);
+
+  --color-gold: #C9A24B; /* Decorative borders, knots, icons */
+  --color-gold-text: #7A5A12; /* >= 5.4:1 WCAG AA on #FFFDF8 / #FAF5EC */
+  --color-gold-soft: rgba(201, 162, 75, 0.18);
+
+  --text-primary: #14213D;
+  --text-secondary: #585046; /* >= 6.8:1 WCAG AA */
+  --text-muted: #61584D;     /* >= 6.0:1 WCAG AA */
+
+  --pattern-opacity: 0.05;
+  --focus-ring: #0F5132;
+  --card-radius: 16px;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #14213D;
+  --bg-surface: #1A2949;
+  --bg-subtle: #22345B;
+  --bg-elevated: #1E2F54;
+
+  --border-sand: rgba(244, 235, 221, 0.18);
+  --border-strong: rgba(244, 235, 221, 0.34);
+
+  --color-primary: #57C796; /* >= 6.2:1 WCAG AA on #1E2F54 / #22345B */
+  --color-primary-soft: rgba(87, 199, 150, 0.16);
+  --color-primary-contrast: #0D1629;
+
+  --color-alert: #F28F78;   /* >= 5.6:1 WCAG AA on #1E2F54 */
+  --color-alert-stroke: #E07A62;
+  --color-alert-soft: rgba(242, 143, 120, 0.18);
+
+  --color-gold: #DFBA63;
+  --color-gold-text: #ECCD7F; /* >= 8.2:1 WCAG AA on #1E2F54 */
+  --color-gold-soft: rgba(223, 186, 99, 0.18);
+
+  --text-primary: #F4EBDD;
+  --text-secondary: #D4C9B9;
+  --text-muted: #BDB2A2;     /* >= 6.2:1 WCAG AA on #1E2F54 */
+
+  --pattern-opacity: 0.055;
+  --focus-ring: #DFBA63;
+  --card-radius: 16px;
+}
+
+:root {
+  --font-display: "Reem Kufi", "Noto Kufi Arabic", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-body-latin: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-body-arabic: "IBM Plex Sans Arabic", "Noto Kufi Arabic", Tahoma, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}

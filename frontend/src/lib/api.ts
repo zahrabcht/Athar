@@ -1,0 +1,100 @@
+import {
+  ArchiveAvailabilityProbe,
+  DiagnosticsResponse,
+  EvalReport,
+  InvestigationResult,
+  InvestigationSummary,
+  UILanguage,
+} from "./types";
+
+async function parseErrorDetail(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    if (typeof data?.detail === "string") return data.detail;
+  } catch {
+    // ignore
+  }
+  return `HTTP ${res.status} (${res.statusText})`;
+}
+
+export async function probeArchiveAvailability(url: string): Promise<ArchiveAvailabilityProbe> {
+  const res = await fetch("/api/archive/probe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+  return res.json();
+}
+
+export async function runInvestigation(params: {
+  input_text: string;
+  ui_language: UILanguage;
+  max_snapshots?: number;
+  candidate_urls?: string[];
+}): Promise<InvestigationResult> {
+  const res = await fetch("/api/investigate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      input_text: params.input_text,
+      ui_language: params.ui_language,
+      max_snapshots: params.max_snapshots ?? 6,
+      candidate_urls: params.candidate_urls ?? [],
+    }),
+  });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+  return res.json();
+}
+
+export async function fetchInvestigations(): Promise<InvestigationSummary[]> {
+  const res = await fetch("/api/investigations?limit=25", { cache: "no-store" });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+  return res.json();
+}
+
+export async function fetchInvestigationById(id: string): Promise<InvestigationResult> {
+  const res = await fetch(`/api/investigations/${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+  return res.json();
+}
+
+export async function deleteInvestigationById(id: string): Promise<void> {
+  const res = await fetch(`/api/investigations/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+}
+
+export async function fetchDiagnostics(): Promise<DiagnosticsResponse> {
+  const res = await fetch("/api/diagnostics", { cache: "no-store" });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+  return res.json();
+}
+
+export async function fetchOrRunEval(useLiveGroq = false, limit = 36): Promise<EvalReport> {
+  const res = await fetch("/api/eval/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ use_live_groq: useLiveGroq, limit }),
+  });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+  return res.json();
+}
+
+export async function fetchModelComparison(
+  modelA: string,
+  modelB: string,
+  limit = 10
+): Promise<{
+  compared_at: string;
+  limit: number;
+  model_a: { model_id: string; report: EvalReport };
+  model_b: { model_id: string; report: EvalReport };
+}> {
+  const res = await fetch("/api/eval/compare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_a: modelA, model_b: modelB, limit }),
+  });
+  if (!res.ok) throw new Error(await parseErrorDetail(res));
+  return res.json();
+}
