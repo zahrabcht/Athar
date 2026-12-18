@@ -61,7 +61,7 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-[var(--color-primary-contrast)] hover:opacity-90 transition cursor-pointer"
+            className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[10px] bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-[var(--color-primary-contrast)] hover:opacity-90 transition cursor-pointer"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             <span>{copied ? t.memo.copied : t.memo.copy}</span>
@@ -72,7 +72,7 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
               <a
                 href={atharApi.getExportMarkdownUrl(investigation.investigation_id, lang)}
                 download
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition"
+                className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.memo.exportMd}</span>
@@ -81,7 +81,7 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
               <a
                 href={atharApi.getExportPdfUrl(investigation.investigation_id, lang)}
                 download
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--color-gold)]/70 bg-[var(--color-gold-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-gold)] transition"
+                className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--color-gold)]/70 bg-[var(--color-gold-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-gold)] transition"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.memo.exportPdf}</span>

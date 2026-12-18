@@ -462,7 +462,7 @@ export function DiffSlider({
                   href={activeChange.archive_url_a}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1.5 inline-flex min-h-[36px] items-center gap-1 font-semibold text-[var(--color-primary)] hover:underline"
+                  className="mt-1.5 inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 font-semibold text-[var(--color-primary)] hover:underline"
                 >
                   <span>{t.comparison.viewSnapshotA}</span>
                   <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -480,7 +480,7 @@ export function DiffSlider({
                   href={activeChange.archive_url_b}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1.5 inline-flex min-h-[36px] items-center gap-1 font-semibold text-[var(--color-primary)] hover:underline"
+                  className="mt-1.5 inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 font-semibold text-[var(--color-primary)] hover:underline"
                 >
                   <span>{t.comparison.viewSnapshotB}</span>
                   <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />

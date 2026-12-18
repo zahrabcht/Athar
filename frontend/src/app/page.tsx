@@ -491,23 +491,23 @@ export default function AtharApp() {
       </main>
 
       {/* Persistent Editorial Trust Footer */}
-      <footer className="border-t border-[var(--border-sand)] bg-[var(--bg-surface)]/80 py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-[var(--text-secondary)] sm:px-6">
-          <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+      <footer className="border-t border-[var(--border-sand)] bg-[var(--bg-surface)]/80 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-[var(--text-secondary)] sm:px-6">
+          <div className="flex min-h-[44px] sm:min-h-[36px] items-center gap-2 font-semibold text-[var(--text-primary)]">
             <span className="h-2 w-2 rotate-45 bg-[var(--color-primary)]" aria-hidden="true" />
             <span>{t.trust.footer}</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <Link
               href="/eval"
-              className="inline-flex min-h-[38px] items-center hover:text-[var(--color-primary)] hover:underline"
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] items-center justify-center rounded-[10px] px-3 hover:text-[var(--color-primary)] hover:underline"
             >
               {t.nav.eval}
             </Link>
             <button
               type="button"
               onClick={() => setScreen("diagnostics")}
-              className="inline-flex min-h-[38px] items-center hover:text-[var(--color-primary)] hover:underline cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] items-center justify-center rounded-[10px] px-3 hover:text-[var(--color-primary)] hover:underline cursor-pointer"
             >
               {t.nav.diagnostics}
             </button>
