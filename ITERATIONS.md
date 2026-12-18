@@ -267,6 +267,36 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
 - **What Failed / Reverted:** None (`0` visual/functional regressions; test selector in scratch script updated from generic text match to `button[aria-pressed]` and transient post-Lighthouse regression flake passed cleanly on re-run).
 - **Pause Checkpoint:** Iterations 1–3 complete (`v0-baseline` preserved at `04f3118`). Ready for judge review & go-ahead for next polish targets (e.g., removing `<main tabIndex={-1}>` unintended edge `:focus-visible` ring and elevating remaining `< 9.0` scores above `9`).
 
+---
+## Iteration 4 (Stability Root-Cause Fix & `<main>` Focus Ring Removal)
+- **Baseline Tag:** Created `v1-iter3` at `46e0efc` (`v0-baseline` preserved at `04f3118`).
+- **3 Issues Fixed (Without Hiding via Retries or Sleeps):**
+  1. **Root cause of `tests/adversarial.regression.mjs:276` offline-alert race:** Two real client flaws surfaced in backend logs (`task-1067` `429 Too Many Requests` burst on `/api/investigations`) and `AtharApp.tsx`: (a) `AtharApp` unconditionally fetched `GET /api/investigations?limit=25` on every mount (even on deep-linked Results/Comparison and again after submit), exhausting the `30/min` backend sliding-window rate limiter under sequential suites (`history: []`, `POST 429` error blocking offline test); and (b) `handleSubmit`, `handleSelectSaved`, and `formatActionError` checked `navigator.onLine` instead of live `window` `offline` listener state (`isOfflineRef`), risking mismatched `"networkErrorLocalized"` instead of `"offlineError"` when `window.offline` fired ahead of `navigator.onLine`, while `handleCancelInFlight` did not clear prior `errorMsg`.
+  2. **Programmatic `<main tabIndex={-1}>` edge border:** Unlayered `:focus-visible` in `globals.css` overrode `focus:outline-none`, drawing a 2px vertical line along both desktop edges of `<main>` on screen navigation.
+- **Changes Applied (`frontend/src/app/globals.css`, `frontend/src/app/page.tsx`, `frontend/src/components/AtharApp.tsx`):**
+  1. Scoped `globals.css` `:focus-visible:not(main[tabindex="-1"])` and added explicit `main[tabindex="-1"]:focus, main[tabindex="-1"]:focus-visible { outline: none; }` while keeping `2px solid var(--focus-ring)` on all interactive controls.
+  2. Added `isOfflineRef` synced directly to `window` `"offline"`/`"online"` events alongside `navigator.onLine` via `isBrowserOffline()`, cleared `errorMsg` & `lastFailedActionRef` on `handleCancelInFlight`, and updated `history` optimistically from `toInvestigationSummary(res)`.
+  3. Added SSR `initialHistory` loading in `app/page.tsx` when `initialRoute.screen === "home"` paired with lazy client `loadHistory()` on `AtharApp.tsx` (`screen === "home" && !historyLoaded`).
+- **Production Verification (`npm run build && npm run start` -> `screens/iter-4`, `reports/iter-4`):**
+  - **`npm run test:regression` 5× consecutive runs:** **`5/5` PASSED (`1m 09s`, zero failures, zero retries/sleeps added)**.
+  - **`<main>` vs `<Tab>` Focus Audit:** Verified `mainOutline: "none"` (`activeTag: "MAIN"`) on navigation and clean visual removal along viewport edges in [home_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-4/home_1440_en_light.png), [results_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-4/results_1440_en_light.png), and [comparison_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-4/comparison_1440_ar_dark.png), while `<Tab>` to interactive controls preserves `2px solid` focus outlines.
+  - **`axe-core` & DOM checks:** `0` violations across 24 states, `consoleErrors: []`, `pageErrors: []`, `failedRequests: []`, `maxOverflowXMobile: 0`, `maxSub44Mobile: 0`.
+  - **Production Lighthouse (`navigation`):** Home Desktop EN **Perf 100 / LCP 0.2 s / CLS 0.001** (AR reload **Perf 100 / CLS 0.005**); Home Mobile EN **Perf 100 / LCP 0.8 s / CLS 0** (AR reload **Perf 100 / CLS 0.018**); Results Desktop **Perf 100 / CLS 0.001**, Mobile **Perf 97 / LCP 2.0 s / CLS 0.001**; Comparison Desktop **Perf 100 / CLS 0.001**, Mobile **Perf 98 / CLS 0.001** (AR reload **Perf 94 / TBT 230 ms / CLS 0.054**).
+- **Scores (Before → After, Average `8.77 → 8.99`):**
+  1. Saudi identity: `7.5 → 7.9` (`+0.4`; stray viewport edge focus outline removed cleanly on all Desktop views; Results/Comparison Sadu language queued for Iter 5)
+  2. Signature interaction (`WeaveTimeline`): `9.1 → 9.1` (`±0.0`; unchanged)
+  3. Arabic / RTL correctness: `8.9 → 8.9` (`±0.0`; Latin terms, directional arrows & Comparison `0–17` bidi order queued for Iter 6)
+  4. Trust UX: `9.0 → 9.0` (`±0.0`; `ConfidenceBadge` check breakdown queued for Iter 6)
+  5. Clarity: `8.8 → 8.9` (`+0.1`; cleaner editorial framing without viewport edge outline)
+  6. Motion polish: `8.3 → 8.5` (`+0.2`; SSR `initialHistory` removes Saved Traces mount shift, cutting Home Desktop LCP to `0.2 s` & Mobile to `0.8 s`)
+  7. Accessibility: `8.8 → 9.3` (`+0.5`; `0` `axe-core` violations, `100/100` Lighthouse A11y across all screens, programmatic `<main>` focus outline removed while interactive `2px` rings preserved)
+  8. Mobile (`360px`/`390px`): `8.7 → 8.7` (`±0.0`; `0` overflow & `0` sub-44px targets; Mobile `Results` LCP `2.0 s` queued for Iter 6)
+  9. Performance — Production: `9.6 → 9.5` (`-0.1`; docked slightly for Mobile Comparison AR Reload `Perf 94 / TBT 230 ms` variance despite Home improvement to `0.2 s` / `0.8 s`)
+  10. Robustness: `9.0 → 9.6` (`+0.6`; root-caused rate-limit duplication & `isOfflineRef` desync; `5/5` consecutive regression runs green)
+- **What Failed / Reverted:** None (`0` regressions).
+- **Next Target (Iteration 5 — Saudi Identity):** Extend subtle (`4–6%` opacity) Sadu/Najdi geometric dividers, card corner/edge weaves, empty states, and loading weave accents into `Results` and `Comparison` without affecting contrast or CLS.
+
+
 
 
 

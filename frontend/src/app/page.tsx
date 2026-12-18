@@ -9,7 +9,7 @@ import {
   parseAtharNumerals,
   parseAtharTheme,
 } from "@/lib/prefs";
-import { InvestigationResult } from "@/lib/types";
+import { InvestigationResult, InvestigationSummary } from "@/lib/types";
 import { parseAtharUrlParams } from "@/lib/urlState";
 
 const BACKEND_INTERNAL_URL =
@@ -32,6 +32,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const resolvedParams = (await searchParams) ?? {};
   const initialRoute = parseAtharUrlParams(resolvedParams);
   let initialInvestigation: InvestigationResult | null = null;
+  let initialHistory: InvestigationSummary[] | undefined;
 
   if (initialRoute.id) {
     if (
@@ -64,11 +65,29 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     initialRoute.screen = "home";
   }
 
+  if (initialRoute.screen === "home") {
+    try {
+      const histRes = await fetch(
+        `${BACKEND_INTERNAL_URL}/api/investigations?limit=25`,
+        {
+          cache: "no-store",
+          signal: AbortSignal.timeout(2500),
+        }
+      );
+      if (histRes.ok) {
+        initialHistory = (await histRes.json()) as InvestigationSummary[];
+      }
+    } catch {
+      // Client falls back gracefully if initial SSR history fetch is unavailable
+    }
+  }
+
   return (
     <AtharApp
       initialPrefs={initialPrefs}
       initialRoute={initialRoute}
       initialInvestigation={initialInvestigation}
+      initialHistory={initialHistory}
     />
   );
 }

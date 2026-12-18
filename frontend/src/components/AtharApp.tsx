@@ -36,6 +36,21 @@ interface AtharAppProps {
   initialPrefs: AtharPrefs;
   initialRoute?: AtharRouteState;
   initialInvestigation?: InvestigationResult | null;
+  initialHistory?: InvestigationSummary[];
+}
+
+function toInvestigationSummary(res: InvestigationResult): InvestigationSummary {
+  return {
+    investigation_id: res.investigation_id,
+    created_at: res.created_at,
+    status: res.status,
+    input_text: res.input_text,
+    input_type: res.input_type,
+    input_language: res.normalized_input?.input_language ?? res.ui_language,
+    snapshot_count: res.snapshots.length,
+    verified_change_count: res.verified_changes.length,
+    title_preview: res.snapshots[0]?.title || res.normalized_input?.atomic_claim || res.input_text,
+  };
 }
 
 function resolveSelection(
@@ -99,6 +114,7 @@ export function AtharApp({
   initialPrefs,
   initialRoute,
   initialInvestigation = null,
+  initialHistory,
 }: AtharAppProps) {
   const initialScreen: ScreenId =
     initialRoute?.screen &&
@@ -122,7 +138,8 @@ export function AtharApp({
   const [accelerating, setAccelerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const [history, setHistory] = useState<InvestigationSummary[]>([]);
+  const [history, setHistory] = useState<InvestigationSummary[]>(initialHistory ?? []);
+  const [historyLoaded, setHistoryLoaded] = useState(initialHistory !== undefined);
   const [activeInvestigation, setActiveInvestigation] = useState<InvestigationResult | null>(
     initialInvestigation
   );
@@ -137,6 +154,7 @@ export function AtharApp({
   const activeAbortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef<number>(0);
   const lastFailedActionRef = useRef<(() => void) | null>(null);
+  const isOfflineRef = useRef<boolean>(false);
 
   const t = dictionaries[lang];
 
@@ -201,15 +219,27 @@ export function AtharApp({
     }
   }, [calendar, numerals]);
 
-  // Track live browser online/offline state for proactive UX banner & localized errors
+  // Track live browser online/offline state for proactive UX banner & deterministic offline errors
   useEffect(() => {
-    const syncOnline = () => setIsOffline(typeof navigator !== "undefined" ? !navigator.onLine : false);
+    const syncOnline = () => {
+      const next = typeof navigator !== "undefined" ? !navigator.onLine : false;
+      isOfflineRef.current = next;
+      setIsOffline(next);
+    };
+    const handleOfflineEvent = () => {
+      isOfflineRef.current = true;
+      setIsOffline(true);
+    };
+    const handleOnlineEvent = () => {
+      isOfflineRef.current = false;
+      setIsOffline(false);
+    };
     syncOnline();
-    window.addEventListener("online", syncOnline);
-    window.addEventListener("offline", syncOnline);
+    window.addEventListener("online", handleOnlineEvent);
+    window.addEventListener("offline", handleOfflineEvent);
     return () => {
-      window.removeEventListener("online", syncOnline);
-      window.removeEventListener("offline", syncOnline);
+      window.removeEventListener("online", handleOnlineEvent);
+      window.removeEventListener("offline", handleOfflineEvent);
     };
   }, []);
 
@@ -224,17 +254,22 @@ export function AtharApp({
   }, [screen]);
 
   const loadHistory = useCallback(async () => {
+    if (isOfflineRef.current) return;
     try {
       const items = await atharApi.listInvestigations();
       setHistory(items);
+      setHistoryLoaded(true);
     } catch {
       // Backend might not be reachable in static-only preview
     }
   }, []);
 
+  // Fetch saved traces only when arriving on Home without SSR history (prevents redundant /api hits)
   useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+    if (screen === "home" && !historyLoaded) {
+      void loadHistory();
+    }
+  }, [screen, historyLoaded, loadHistory]);
 
   const pushOrReplaceUrl = useCallback((mode: "push" | "replace", route: AtharRouteState) => {
     if (typeof window === "undefined") return;
@@ -350,9 +385,12 @@ export function AtharApp({
     });
   };
 
+  const isBrowserOffline = () =>
+    isOfflineRef.current || (typeof navigator !== "undefined" && !navigator.onLine);
+
   const formatActionError = (err: unknown): string => {
     const raw = err instanceof Error ? err.message : "";
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (isBrowserOffline()) {
       return t.states.offlineError;
     }
     if (/failed to fetch|networkerror|load failed|err_internet_disconnected|network request failed/i.test(raw)) {
@@ -365,6 +403,8 @@ export function AtharApp({
     requestSeqRef.current += 1;
     activeAbortRef.current?.abort();
     activeAbortRef.current = null;
+    lastFailedActionRef.current = null;
+    setErrorMsg("");
     setIsSubmitting(false);
     setAccelerating(false);
     setScreen("home");
@@ -379,7 +419,7 @@ export function AtharApp({
     if (cleaned.length < 3 || cleaned.length > 12000) {
       return;
     }
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (isBrowserOffline()) {
       setErrorMsg(t.states.offlineError);
       return;
     }
@@ -409,8 +449,13 @@ export function AtharApp({
       );
       if (seq !== requestSeqRef.current) return;
       lastFailedActionRef.current = null;
+      const summary = toInvestigationSummary(res);
+      setHistory((prev) => [
+        summary,
+        ...prev.filter((item) => item.investigation_id !== summary.investigation_id),
+      ]);
+      setHistoryLoaded(true);
       bindInvestigation(res, "results");
-      await loadHistory();
     } catch (err) {
       if (seq !== requestSeqRef.current) return;
       if (err instanceof DOMException && err.name === "AbortError") return;
@@ -431,7 +476,7 @@ export function AtharApp({
     lastFailedActionRef.current = () => {
       void handleSelectSaved(id);
     };
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (isBrowserOffline()) {
       setErrorMsg(t.states.offlineError);
       return;
     }

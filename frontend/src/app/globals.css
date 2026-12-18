@@ -62,10 +62,15 @@ body {
   font-family: var(--font-mono);
 }
 
-/* Accessible visible focus rings (WCAG AA) */
-:focus-visible {
+/* Accessible visible focus rings on real interactive controls (never programmatic <main> landmark) */
+:focus-visible:not(main[tabindex="-1"]) {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+main[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 /* Gentle scrollbars */
