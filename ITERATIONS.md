@@ -203,6 +203,36 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
 - **What Failed / Reverted:** None (`0` regressions; `screens/iter-1` & `reports/iter-1` clean).
 - **Next Target (Iteration 2 — Signature Interaction):** Elevate `WeaveTimeline` above `MemoCard` so the woven threads & knots render **above the fold on `Results` at `390×844` and `1440×900`**, and remove/explain the unexplained floating radial glow halo.
 
+---
+## Iteration 2 (Signature Interaction — Above-Fold `WeaveTimeline` & Halo/Alignment Fix)
+- **Issues Addressed (Priority Order Iteration 2 + Alignment Bug Discovered on Inspection):**
+  1. `MemoCard` buried `WeaveTimeline` below the fold on `390×844` (`top: 1209/844`) and pinned it to the bottom edge on `1440×900` (`top: 685/900`).
+  2. Initial mount set `hoveredStepIdx` automatically, painting an unexplained fuzzy radial glow orb (`data-knot-glow`), while `preserveAspectRatio="xMidYMid meet"` + later `vectorEffect="non-scaling-stroke"` shifted HTML overlays off SVG dots and clipped `pathLength={100}` strokes mid-span (`~68%`).
+  3. Mobile `#1 / 3` scrubber ratio flipped visually in RTL (`3 / 1#`), and placing diamond counts inside `<button>` triggered an intermediate `axe-core` `label-content-name-mismatch` (caught & resolved before commit by separating decorative diamond spans into siblings with `#9E3E28` `>= 6.5:1` AA terracotta contrast).
+- **Changes Applied (`frontend/src/components/AtharApp.tsx`, `frontend/src/components/WeaveTimeline.tsx`):**
+  1. Elevated `<WeaveTimeline />` above `<MemoCard />` inside `AtharApp.tsx` (`screen === "results"`) and tightened mobile spacing (`p-4 sm:p-6`, compact scrubber & `space-y-3` mobile thread gaps) so header, scrubber, and initial woven version threads/knots render clearly above the fold on both `390×844` and `1440×900`.
+  2. Removed `data-knot-glow` radial orb and stopped auto-setting `hoveredStepIdx` on mount (`hoveredStepIdx = null`, explicit `onMouseLeave`/`onBlur` reset, crisp gold diamond outline shown only during active hover/focus/tour).
+  3. Switched `WeaveThreadsSvg` to full-width column coordinates (`svgWidth = Math.max(1060, totalNodes * 240)`, `preserveAspectRatio="none"` without `vectorEffect` dasharray conflict) paired with pixel-aligned HTML anchor beads and non-nested diamond knot siblings, plus `<bdi dir="ltr">` on `#N / M` and `420ms` (`max 200ms` stagger) loom animation completion.
+- **Production Measurements & Verification (`npm run build && npm run start` -> `screens/iter-2`, `reports/iter-2`):**
+  - Above-fold positioning verified visually in [results_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_1440_en_light.png), [results_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_1440_ar_dark.png), [results_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_390_en_light.png), and [results_390_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_390_ar_dark.png): `WeaveTimeline` control anchor drops from `685 → 222` Desktop (`900px` viewport, showing entire SVG loom + all 3 cards + preview strip cleanly) and `1209 → 299` EN / `1018 → 275` AR Mobile (`844px` viewport, showing vertical thread + Version `#1` + `"8 Thread shifted"` `#2` marker).
+  - `axe-core` & checks: **`0` violations across all 24 states**, `consoleErrors: []`, `pageErrors: []`, `failedRequests: []`, `maxOverflowXMobile: 0`, `maxSub44Mobile: 0`.
+  - `npm run test:regression`: **`PASS: All frontend adversarial regression assertions passed.`**
+  - Production Lighthouse: Home Desktop EN **Perf 100 / CLS 0.001 / TBT 0 ms**, Home Desktop AR reload **Perf 100 / CLS 0.003**, Home Mobile EN **Perf `98 → 100` / CLS 0.031 / TBT 10 ms**, Home Mobile AR reload **Perf 100 / CLS 0.019 / TBT 60 ms**, Results timespan Mobile **Perf 97 / CLS 0.084 / A11y 100**, Comparison **Perf 100 / CLS 0 / A11y 100**.
+- **Scores (Before → After, Average `7.71 → 8.39`):**
+  1. Saudi identity: `7.0 → 7.4` (`+0.4`; crisp Najdi geometric loom aligned directly over cards without stray blurred glow orb; `<main>` edge focus ring untouched)
+  2. Signature interaction (`WeaveTimeline`): `6.5 → 9.0` (`+2.5`, **re-checked & justified:** placed prominently above the fold on both `390×844` and `1440×900`, removed unexplained halo, aligned every bead/knot/shuttle 1:1 over card columns, and fixed dot-to-dot stroke completion in [results_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_1440_en_light.png) & [results_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_1440_ar_dark.png); capped at `9.0` pending direct URL routing in Iter 3)
+  3. Arabic / RTL correctness: `8.3 → 8.7` (`+0.4`; fixed `#1 / 3` counter bidi inversion in [results_390_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_390_ar_dark.png) and symmetric right-to-left weave flow in [results_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_1440_ar_dark.png))
+  4. Trust UX: `7.0 → 7.2` (`+0.2`; provenance nodes lead Results immediately; `"Confirm this match"` persistence scheduled for Iter 3)
+  5. Clarity: `7.5 → 8.7` (`+1.2`; instant `< 5s` visual understanding of where wording shifted between snapshots on both mobile and desktop)
+  6. Motion polish: `7.2 → 8.2` (`+1.0`; weave animation finishes dot-to-dot in `<= 655ms` with smooth `rAF` scrubber)
+  7. Accessibility: `8.5 → 8.8` (`+0.3`; zero `axe-core` violations after isolating diamond count badges at `6.5:1` contrast from button labels; `<main>` focus border still prevents `9+`)
+  8. Mobile (`360px`/`390px`): `6.8 → 8.6` (`+1.8`, **re-checked & justified:** compact `WeaveTimeline` surfaces header, scrubber, green continuity thread `#1`, and terracotta shift badge `#2` cleanly inside `390×844` [results_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-2/results_390_en_light.png) with `0px` horizontal overflow & `0` sub-44px targets; capped at `8.6` since mobile Comparison stacks shift cards above diff)
+  9. Performance — Production: `9.0 → 9.1` (`+0.1`; Home Mobile reached `Perf 100`; `Results`/`Comparison` await addressable URLs for `navigation`-mode Lighthouse in Iter 3)
+  10. Robustness: `7.3 → 7.4` (`+0.1`; zero console/page/network errors; reload/back URL routing & persisted confirmations queued for Iter 3)
+- **What Failed / Reverted:** Fixed mid-iteration regressions cleanly (`label-content-name-mismatch` on `WeaveTimeline` knot buttons -> moved visual diamonds to sibling spans; `vectorEffect="non-scaling-stroke"` `pathLength` stroke clip -> removed `vectorEffect` and bumped `svgWidth` minimum to `1060`).
+- **Next Target (Iteration 3 — URL State & Persisted Confirmations):** Add addressable URL state (`?id=...&screen=...&a=...&b=...&chg=...`) with SSR hydration, `pushState`/`popstate` browser Back/Forward + reload continuity, direct Lighthouse `navigation` benchmarks for `Results` and `Comparison`, and `localStorage` persistence for `"Confirm this match"`.
+
+
 
 
 

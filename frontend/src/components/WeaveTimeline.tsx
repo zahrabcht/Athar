@@ -134,8 +134,8 @@ const WeaveThreadsSvg = memo(function WeaveThreadsSvg({
     <svg
       key={`weave_${investigationId}_${weaveReplaySeq}_${visibleOrdered.length}`}
       viewBox={`0 0 ${svgWidth} 120`}
-      preserveAspectRatio="xMidYMid meet"
-      className="h-30 w-full select-none"
+      preserveAspectRatio="none"
+      className="h-[116px] w-full select-none"
       aria-hidden="true"
     >
       <defs>
@@ -167,7 +167,7 @@ const WeaveThreadsSvg = memo(function WeaveThreadsSvg({
         })}
       </defs>
 
-      {/* Vertical warp guide lines */}
+      {/* Vertical warp guide lines spanning exact column centers */}
       {visibleOrdered.map((snap, i) => {
         const cx = colCenterX(i);
         return (
@@ -178,7 +178,7 @@ const WeaveThreadsSvg = memo(function WeaveThreadsSvg({
             x2={cx}
             y2="106"
             stroke="var(--border-strong)"
-            strokeWidth="1.1"
+            strokeWidth="1.25"
             strokeDasharray="3 4"
           />
         );
@@ -188,13 +188,12 @@ const WeaveThreadsSvg = memo(function WeaveThreadsSvg({
       {transitions.map((tr) => {
         const x1 = colCenterX(tr.idx);
         const x2 = colCenterX(tr.idx + 1);
-        const midX = (x1 + x2) / 2;
         const dirSign = x2 >= x1 ? 1 : -1;
         const cpOffset = Math.abs(x2 - x1) * 0.28 * dirSign;
         const gradId = `threadGrad_${tr.idx}_${isRtl ? "rtl" : "ltr"}`;
         const delayMs = prefersReduced
           ? 0
-          : Math.round((tr.idx / Math.max(1, transitions.length - 1)) * 560);
+          : Math.round((tr.idx / Math.max(1, transitions.length - 1)) * 200);
 
         return (
           <g key={`${tr.snapA.snapshot_id}_${tr.snapB.snapshot_id}`}>
@@ -206,7 +205,10 @@ const WeaveThreadsSvg = memo(function WeaveThreadsSvg({
               strokeWidth={tr.hasChange ? "4.2" : "3"}
               strokeLinecap="round"
               className="athar-weave-thread"
-              style={{ animationDelay: `${delayMs}ms` }}
+              style={{
+                animationDelay: `${delayMs}ms`,
+                animationDuration: prefersReduced ? "1ms" : "420ms",
+              }}
             />
             <path
               pathLength={100}
@@ -217,58 +219,10 @@ const WeaveThreadsSvg = memo(function WeaveThreadsSvg({
               strokeWidth="1.6"
               strokeLinecap="round"
               className="athar-weave-thread"
-              style={{ animationDelay: `${delayMs + 45}ms` }}
-            />
-
-            {/* Resting soft ambient knot diamond */}
-            <polygon
-              points={`${midX},49 ${midX + 11},60 ${midX},71 ${midX - 11},60`}
-              fill={tr.hasChange ? "var(--color-alert-stroke)" : "var(--bg-surface)"}
-              stroke={tr.hasChange ? "var(--color-gold)" : "var(--color-primary)"}
-              strokeWidth="2"
-            />
-            {tr.hasChange && (
-              <text
-                x={midX}
-                y="63.5"
-                textAnchor="middle"
-                fontSize="9"
-                fontWeight="700"
-                fill="#FFFFFF"
-                fontFamily="var(--font-mono)"
-              >
-                {formatDigits(tr.changes.length, numerals)}
-              </text>
-            )}
-          </g>
-        );
-      })}
-
-      {/* Snapshot anchor beads */}
-      {visibleOrdered.map((snap, i) => {
-        const cx = colCenterX(i);
-        const incomingChanged = transitions[i - 1]?.hasChange;
-        return (
-          <g key={snap.snapshot_id}>
-            <circle
-              cx={cx}
-              cy="60"
-              r="8.5"
-              fill="var(--bg-surface)"
-              stroke={incomingChanged ? "var(--color-alert-stroke)" : "var(--color-primary)"}
-              strokeWidth="2.6"
-            />
-            <circle
-              cx={cx}
-              cy="60"
-              r="3.5"
-              fill={
-                i === 0
-                  ? "var(--color-gold)"
-                  : incomingChanged
-                    ? "var(--color-alert-stroke)"
-                    : "var(--color-primary)"
-              }
+              style={{
+                animationDelay: `${delayMs + 35}ms`,
+                animationDuration: prefersReduced ? "1ms" : "420ms",
+              }}
             />
           </g>
         );
@@ -386,7 +340,7 @@ export function WeaveTimeline({
   }, [visibleOrdered, allChanges]);
 
   const totalNodes = Math.max(1, visibleOrdered.length);
-  const svgWidth = Math.max(680, totalNodes * 240);
+  const svgWidth = Math.max(1060, totalNodes * 240);
   const colCenterX = useCallback(
     (i: number) => {
       const visualIdx = isRtl ? totalNodes - 1 - i : i;
@@ -428,12 +382,11 @@ export function WeaveTimeline({
     [isRtl, prefersReduced, totalNodes]
   );
 
-  // Sync range element & initial scroll position when trace or language changes
+  // Sync range element & initial scroll position when trace or language changes (no idle halo on mount)
   useEffect(() => {
-    const firstChangeTr = transitions.findIndex((tr) => tr.hasChange);
     activeIdxRef.current = 0;
     setActiveNodeIdx(0);
-    setHoveredStepIdx(firstChangeTr >= 0 ? firstChangeTr : null);
+    setHoveredStepIdx(null);
     setTourPlaying(false);
     if (rangeRef.current) rangeRef.current.value = "0";
     syncDomScrubPosition(0, false);
@@ -556,22 +509,12 @@ export function WeaveTimeline({
     return Boolean(transitions[i - 1]?.hasChange);
   });
 
-  // Glowing knot position % (single floating GPU overlay instead of updating 98 SVG paths)
-  const highlightedTr =
-    hoveredStepIdx !== null
-      ? transitions[hoveredStepIdx]
-      : tourOpen && activeNodeIdx > 0
-        ? transitions[activeNodeIdx - 1]
-        : undefined;
-  const glowLeftPct = highlightedTr
-    ? (((colCenterX(highlightedTr.idx) + colCenterX(highlightedTr.idx + 1)) / 2) / svgWidth) * 100
-    : null;
   const activeAnchorLeftPct = (colCenterX(activeNodeIdx) / svgWidth) * 100;
 
   return (
-    <section aria-label={t.results.timelineTitle} className="athar-card p-5 sm:p-6">
+    <section aria-label={t.results.timelineTitle} className="athar-card p-4 sm:p-6">
       {/* Header + Controls */}
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-3.5 sm:mb-5 flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
         <div>
           <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
             {t.results.timelineTitle}
@@ -664,15 +607,15 @@ export function WeaveTimeline({
       {visibleOrdered.length >= 2 && (
         <div
           dir={isRtl ? "rtl" : "ltr"}
-          className="mb-5 rounded-[14px] border border-[var(--border-sand)] bg-[var(--bg-subtle)]/75 px-4 py-3"
+          className="mb-3.5 sm:mb-5 rounded-[14px] border border-[var(--border-sand)] bg-[var(--bg-subtle)]/75 px-3.5 py-2.5 sm:px-4 sm:py-3"
         >
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="mb-1.5 sm:mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <Compass className="h-3.5 w-3.5 text-[var(--color-gold-text)]" aria-hidden="true" />
-              <span className="font-mono-code font-semibold text-[var(--text-primary)]">
+              <bdi dir="ltr" className="font-mono-code font-semibold text-[var(--text-primary)]">
                 #{formatDigits(activeNodeIdx + 1, numerals)} /{" "}
                 {formatDigits(visibleOrdered.length, numerals)}
-              </span>
+              </bdi>
               <span className="text-[var(--text-muted)]">·</span>
               <span className="font-mono-code text-[var(--text-primary)]">{activeDateLabel}</span>
               <span className="text-[var(--text-muted)]">·</span>
@@ -898,32 +841,39 @@ export function WeaveTimeline({
                 prefersReduced={prefersReduced}
               />
 
-              {/* Single GPU-composited hover/active radial halo over active knot (zero SVG path mutation) */}
-              {glowLeftPct !== null && highlightedTr && (
-                <div
-                  aria-hidden="true"
-                  data-knot-glow="active"
-                  style={{
-                    left: `${glowLeftPct}%`,
-                    top: "60px",
-                    background: highlightedTr.hasChange
-                      ? "radial-gradient(circle, rgba(224,122,98,0.48) 0%, rgba(201,162,75,0.28) 45%, transparent 72%)"
-                      : "radial-gradient(circle, rgba(15,81,50,0.42) 0%, rgba(201,162,75,0.22) 45%, transparent 72%)",
-                  }}
-                  className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-14 w-14 rounded-full transition-[left] duration-150 ease-out"
-                >
-                  <div
-                    className={`h-full w-full rounded-full border border-dashed ${
-                      highlightedTr.hasChange ? "border-[var(--color-gold)]" : "border-[var(--color-primary)]"
-                    }`}
-                  />
-                </div>
-              )}
+              {/* Snapshot Anchor Beads (HTML geometric circles aligned 1:1 over column centers) */}
+              {visibleOrdered.map((snap, i) => {
+                const cxPct = (colCenterX(i) / svgWidth) * 100;
+                const incomingChanged = transitions[i - 1]?.hasChange;
+                const dotColor =
+                  i === 0
+                    ? "var(--color-gold)"
+                    : incomingChanged
+                      ? "var(--color-alert-stroke)"
+                      : "var(--color-primary)";
+                return (
+                  <span
+                    key={`bead_${snap.snapshot_id}`}
+                    aria-hidden="true"
+                    style={{
+                      left: `${cxPct}%`,
+                      top: "58px",
+                      borderColor: incomingChanged ? "var(--color-alert-stroke)" : "var(--color-primary)",
+                    }}
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex h-[18px] w-[18px] items-center justify-center rounded-full border-[2.5px] bg-[var(--bg-surface)]"
+                  >
+                    <span
+                      style={{ backgroundColor: dotColor }}
+                      className="h-2 w-2 rounded-full"
+                    />
+                  </span>
+                );
+              })}
 
               {/* Active Snapshot Anchor Ring */}
               <div
                 aria-hidden="true"
-                style={{ left: `${activeAnchorLeftPct}%`, top: "60px" }}
+                style={{ left: `${activeAnchorLeftPct}%`, top: "58px" }}
                 className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-8 w-8 rounded-full border border-dashed border-[var(--color-gold)] transition-[left] duration-150"
               />
 
@@ -937,7 +887,7 @@ export function WeaveTimeline({
                 />
               )}
 
-              {/* Accessible 44x44 knot hit targets directly over SVG midpoint diamonds */}
+              {/* Accessible 44x44 knot hit targets + sibling geometric diamonds (avoids nested text name mismatch) */}
               {transitions.map((tr) => {
                 const midX = (colCenterX(tr.idx) + colCenterX(tr.idx + 1)) / 2;
                 const midPct = (midX / svgWidth) * 100;
@@ -949,41 +899,71 @@ export function WeaveTimeline({
                 const knotLabel = tr.hasChange
                   ? `${dateB} · ${sourceB} · ${firstTypeLabel} (${formatDigits(tr.changes.length, numerals)})`
                   : `${dateB} · ${sourceB} · ${firstTypeLabel}`;
+                const isActiveKnot =
+                  hoveredStepIdx === tr.idx || (tourOpen && activeNodeIdx === tr.idx + 1);
 
                 return (
-                  <button
-                    key={`knot_${tr.idx}`}
-                    ref={(el) => {
-                      knotRefs.current[tr.idx] = el;
-                    }}
-                    type="button"
-                    style={{ left: `${midPct}%`, top: "38px" }}
-                    onMouseEnter={() => {
-                      setHoveredStepIdx(tr.idx);
-                      if (activeIdxRef.current !== tr.idx + 1) {
-                        activeIdxRef.current = tr.idx + 1;
-                        setActiveNodeIdx(tr.idx + 1);
+                  <div key={`knot_${tr.idx}`}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        left: `${midPct}%`,
+                        top: "58px",
+                        backgroundColor: tr.hasChange ? "#9E3E28" : "var(--bg-surface)",
+                        borderColor: tr.hasChange ? "var(--color-gold)" : "var(--color-primary)",
+                      }}
+                      className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex h-5 w-5 rotate-45 items-center justify-center border-2 transition-transform duration-150 ${
+                        isActiveKnot
+                          ? "scale-125 ring-2 ring-[var(--color-gold)] ring-offset-2 ring-offset-[var(--bg-surface)]"
+                          : ""
+                      }`}
+                    >
+                      {tr.hasChange && (
+                        <span className="-rotate-45 font-mono-code text-[9px] font-bold leading-none text-white">
+                          {formatDigits(tr.changes.length, numerals)}
+                        </span>
+                      )}
+                    </span>
+
+                    <button
+                      ref={(el) => {
+                        knotRefs.current[tr.idx] = el;
+                      }}
+                      type="button"
+                      style={{ left: `${midPct}%`, top: "36px" }}
+                      onMouseEnter={() => {
+                        setHoveredStepIdx(tr.idx);
+                        if (activeIdxRef.current !== tr.idx + 1) {
+                          activeIdxRef.current = tr.idx + 1;
+                          setActiveNodeIdx(tr.idx + 1);
+                        }
+                      }}
+                      onMouseLeave={() => {
+                        setHoveredStepIdx((prev) => (prev === tr.idx ? null : prev));
+                      }}
+                      onFocus={() => {
+                        setHoveredStepIdx(tr.idx);
+                        if (activeIdxRef.current !== tr.idx + 1) {
+                          activeIdxRef.current = tr.idx + 1;
+                          setActiveNodeIdx(tr.idx + 1);
+                        }
+                      }}
+                      onBlur={() => {
+                        setHoveredStepIdx((prev) => (prev === tr.idx ? null : prev));
+                      }}
+                      onKeyDown={(e) => handleKeyDown(e, tr.idx)}
+                      onClick={() =>
+                        onOpenComparison(
+                          tr.snapA.snapshot_id,
+                          tr.snapB.snapshot_id,
+                          tr.changes[0]?.change_id
+                        )
                       }
-                    }}
-                    onFocus={() => {
-                      setHoveredStepIdx(tr.idx);
-                      if (activeIdxRef.current !== tr.idx + 1) {
-                        activeIdxRef.current = tr.idx + 1;
-                        setActiveNodeIdx(tr.idx + 1);
-                      }
-                    }}
-                    onKeyDown={(e) => handleKeyDown(e, tr.idx)}
-                    onClick={() =>
-                      onOpenComparison(
-                        tr.snapA.snapshot_id,
-                        tr.snapB.snapshot_id,
-                        tr.changes[0]?.change_id
-                      )
-                    }
-                    aria-label={knotLabel}
-                    title={knotLabel}
-                    className="group absolute -translate-x-1/2 h-11 w-11 rounded-full bg-transparent cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                  />
+                      aria-label={knotLabel}
+                      title={knotLabel}
+                      className="absolute -translate-x-1/2 h-11 w-11 rounded-full bg-transparent cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    />
+                  </div>
                 );
               })}
             </div>
@@ -1030,7 +1010,7 @@ export function WeaveTimeline({
       </div>
 
       {/* MOBILE: Vertical Woven SVG Timeline */}
-      <div className="space-y-4 md:hidden">
+      <div className="space-y-3 md:hidden">
         {mobileVisibleOrdered.map((snap, i) => {
           const incoming = transitions[i - 1];
           const isSelected =

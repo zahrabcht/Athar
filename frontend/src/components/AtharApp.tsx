@@ -655,12 +655,6 @@ export function AtharApp({ initialPrefs }: AtharAppProps) {
             </section>
           ) : screen === "results" ? (
             <div className="space-y-6">
-              <MemoCard
-                investigation={activeInvestigation}
-                lang={lang}
-                numerals={numerals}
-              />
-
               <WeaveTimeline
                 investigation={activeInvestigation}
                 lang={lang}
@@ -673,6 +667,12 @@ export function AtharApp({ initialPrefs }: AtharAppProps) {
                   if (changeId) setSelectedChangeId(changeId);
                   setScreen("comparison");
                 }}
+              />
+
+              <MemoCard
+                investigation={activeInvestigation}
+                lang={lang}
+                numerals={numerals}
               />
             </div>
           ) : (
