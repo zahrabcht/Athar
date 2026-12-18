@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar, ExternalLink } from "lucide-react";
+import { SaduEdgeTrim } from "@/components/SaduPatterns";
 import {
   CalendarSystem,
   dictionaries,
@@ -64,7 +65,7 @@ export function VersionNode({
   return (
     <article
       aria-label={srNodeLabel}
-      className={`athar-card min-w-0 flex flex-col justify-between p-4 transition ${
+      className={`athar-card relative overflow-hidden min-w-0 flex flex-col justify-between p-4 transition ${
         isSelected
           ? "border-[var(--color-gold)] ring-1 ring-[var(--color-gold)]"
           : hasShift
@@ -72,6 +73,7 @@ export function VersionNode({
             : "border-[var(--border-sand)]"
       }`}
     >
+      <SaduEdgeTrim />
       <div>
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <span

@@ -8,7 +8,7 @@ import { DiffSlider } from "@/components/DiffSlider";
 import { DiagnosticsPanel, EvalPanel } from "@/components/EvalAndDiagnostics";
 import { LangSwitch } from "@/components/LangSwitch";
 import { MemoCard } from "@/components/MemoCard";
-import { SaduBackdrop } from "@/components/SaduPatterns";
+import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { WeaveLoading } from "@/components/WeaveLoading";
 import { WeaveTimeline } from "@/components/WeaveTimeline";
@@ -840,6 +840,7 @@ export function AtharApp({
           ) : activeInvestigation.status === "no_archives_found" ? (
             <section className="athar-card relative overflow-hidden p-8 text-center">
               <SaduBackdrop />
+              <SaduEdgeTrim />
               <div className="relative z-10 mx-auto max-w-xl space-y-3">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-gold)] bg-[var(--color-gold-soft)] text-[var(--color-alert)]">
                   <ShieldAlert className="h-6 w-6" aria-hidden="true" />
@@ -896,6 +897,7 @@ export function AtharApp({
                 }}
               />
 
+              <SaduDivider compact />
               <MemoCard
                 investigation={activeInvestigation}
                 lang={lang}

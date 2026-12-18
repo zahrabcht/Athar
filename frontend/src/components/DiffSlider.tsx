@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check, CheckCircle2, Columns2, ExternalLink, MoveHorizontal } from "lucide-react";
+import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
 import {
   CalendarSystem,
   dictionaries,
@@ -266,7 +267,8 @@ export function DiffSlider({
       </div>
 
       {/* Toolbar: Snapshot selector + Mode toggle */}
-      <div className="athar-card flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="athar-card relative flex flex-wrap items-center justify-between gap-3 overflow-hidden p-4">
+        <SaduEdgeTrim />
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <label className="flex w-full sm:w-auto flex-wrap items-center gap-2">
             <span className="font-medium text-[var(--text-secondary)]">
@@ -384,14 +386,22 @@ export function DiffSlider({
 
       {!activeChange ? (
         allChanges.length === 0 ? (
-          <div className="athar-card p-8 text-center text-sm text-[var(--text-secondary)]">
-            {t.results.noChanges}
+          <div className="athar-card relative overflow-hidden p-8 text-center text-sm text-[var(--text-secondary)]">
+            <SaduBackdrop />
+            <SaduEdgeTrim />
+            <div className="relative z-10">
+              <SaduDivider compact />
+              <p className="mt-2">{t.results.noChanges}</p>
+            </div>
           </div>
         ) : (
-          <div className="athar-card space-y-3 p-8 text-center">
-            <p className="font-display text-base font-bold text-[var(--text-primary)]">
-              {t.comparison.noPairChangesTitle}
-            </p>
+          <div className="athar-card relative space-y-3 overflow-hidden p-8 text-center">
+            <SaduBackdrop />
+            <SaduEdgeTrim />
+            <div className="relative z-10 space-y-3">
+              <p className="font-display text-base font-bold text-[var(--text-primary)]">
+                {t.comparison.noPairChangesTitle}
+              </p>
             <p className="mx-auto max-w-md text-xs text-[var(--text-secondary)]">
               {changesForSelectedPair.length === 0
                 ? t.comparison.noPairChangesHint
@@ -411,6 +421,7 @@ export function DiffSlider({
             >
               {t.comparison.jumpToFirstChange}
             </button>
+            </div>
           </div>
         )
       ) : (
@@ -450,7 +461,10 @@ export function DiffSlider({
           </div>
 
           {/* Active Comparison Workbench */}
-          <div className="athar-card space-y-5 p-5 sm:p-6 lg:col-span-8">
+          <div className="athar-card relative overflow-hidden p-5 sm:p-6 lg:col-span-8">
+            <SaduBackdrop />
+            <SaduEdgeTrim />
+            <div className="relative z-10 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-sand)] pb-4">
               <div className="flex flex-wrap items-center gap-2">
                 <ChangeChip type={activeChange.change_type} lang={lang} />
@@ -612,7 +626,8 @@ export function DiffSlider({
             )}
 
             {/* Provenance Links & Capture Dates (Trust Layer) */}
-            <div className="grid grid-cols-1 gap-3 border-t border-[var(--border-sand)] pt-4 text-xs sm:grid-cols-2">
+            <SaduDivider compact />
+            <div className="relative z-10 grid grid-cols-1 gap-3 pt-1 text-xs sm:grid-cols-2">
               <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-3.5">
                 <div className="text-[var(--text-secondary)]">
                   {t.results.captureTime}:{" "}
@@ -648,6 +663,7 @@ export function DiffSlider({
                   <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
                 </a>
               </div>
+            </div>
             </div>
           </div>
         </div>

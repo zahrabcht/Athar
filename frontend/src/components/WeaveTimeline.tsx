@@ -11,6 +11,7 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react";
+import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
 import {
   CalendarSystem,
   dictionaries,
@@ -484,9 +485,14 @@ export function WeaveTimeline({
     return (
       <section
         aria-label={t.results.timelineTitle}
-        className="athar-card p-6 text-center text-sm text-[var(--text-secondary)]"
+        className="athar-card relative overflow-hidden p-6 text-center text-sm text-[var(--text-secondary)]"
       >
-        {t.results.noSnapshots}
+        <SaduBackdrop />
+        <SaduEdgeTrim />
+        <div className="relative z-10 space-y-2">
+          <SaduDivider compact />
+          <p>{t.results.noSnapshots}</p>
+        </div>
       </section>
     );
   }
@@ -512,7 +518,10 @@ export function WeaveTimeline({
   const activeAnchorLeftPct = (colCenterX(activeNodeIdx) / svgWidth) * 100;
 
   return (
-    <section aria-label={t.results.timelineTitle} className="athar-card p-4 sm:p-6">
+    <section aria-label={t.results.timelineTitle} className="athar-card relative overflow-hidden p-4 sm:p-6">
+      <SaduBackdrop />
+      <SaduEdgeTrim />
+      <div className="relative z-10">
       {/* Header + Controls */}
       <div className="mb-3.5 sm:mb-5 flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
         <div>
@@ -1141,6 +1150,7 @@ export function WeaveTimeline({
           </ul>
         </div>
       )}
+      </div>
     </section>
   );
 }

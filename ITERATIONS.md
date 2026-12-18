@@ -296,6 +296,31 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
 - **What Failed / Reverted:** None (`0` regressions).
 - **Next Target (Iteration 5 — Saudi Identity):** Extend subtle (`4–6%` opacity) Sadu/Najdi geometric dividers, card corner/edge weaves, empty states, and loading weave accents into `Results` and `Comparison` without affecting contrast or CLS.
 
+---
+## Iteration 5 (Saudi Visual Identity Across Results, Comparison, Loading & Empty States)
+- **Fixes Applied (`frontend/src/components/SaduPatterns.tsx`, `WeaveLoading.tsx`, `WeaveTimeline.tsx`, `VersionNode.tsx`, `MemoCard.tsx`, `DiffSlider.tsx`, `AtharApp.tsx`):**
+  1. Added `useId()` pattern scoping in `SaduBackdrop` (preventing duplicate SVG `<pattern>` IDs when multiple cards appear on one route), added `<SaduEdgeTrim />` (10px stepped Najdi geometric edge band strictly at `var(--pattern-opacity)` `5%–5.5%` opacity, `position: absolute` with zero layout shift), and added `<SaduDivider compact />` variant.
+  2. Extended `<SaduBackdrop />`, `<SaduEdgeTrim />`, and `<SaduDivider compact />` across `WeaveTimeline` (loom section & empty snapshot state), `VersionNode` cards, `MemoCard` (card ceiling & context toggle divider), `DiffSlider` (toolbar, workbench, both empty states & provenance divider), `WeaveLoading`, and `AtharApp` (`Results` timeline-to-memo transition & `no_archives_found` empty state).
+- **Production Verification (`npm run build && npm run start` -> `screens/iter-5`, `reports/iter-5`):**
+  - Visually verified restrained `5%–5.5%` Sadu textile backdrop, stepped edge trims & diamond dividers with crisp readability across Light/Dark & AR/EN in [results_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-5/results_1440_en_light.png), [results_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-5/results_1440_ar_dark.png), [comparison_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-5/comparison_1440_en_light.png), [comparison_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-5/comparison_1440_ar_dark.png), [results_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-5/results_390_en_light.png), and [comparison_390_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-5/comparison_390_ar_dark.png).
+  - `axe-core` & DOM checks: `0` violations across all 24 states (`maxOverflowXMobile: 0`, `maxSub44Mobile: 0`, `consoleErrors: []`, `pageErrors: []`, `failedRequests: []`).
+  - `npm run test:regression` + `iter3_direct_verify.mjs`: **`PASS`**, URL routing & persisted reviewer confirmation green.
+  - Production Lighthouse (`navigation`): Desktop Home **Perf 100 / CLS 0.001**, Desktop Results **Perf 100 / CLS 0.001 / LCP 0.4 s**, Desktop Comparison **Perf 100 / CLS 0.001 / LCP 0.4 s**; Mobile Home **Perf 100 / LCP 0.8 s**, Mobile Results **Perf 97 / LCP 2.1 s / CLS 0.001**, Mobile Comparison **Perf 98 / CLS 0.001** (AR reload **Perf 97 / CLS 0.045**).
+- **Scores (Before → After, Average `8.99 → 9.05`):**
+  1. Saudi identity: `7.9 → 9.3` (`+1.4`; Sadu/Najdi weave textures, edge trims & diamond dividers carried coherently through Results, Comparison, Loading & Empty states at `5%–5.5%` opacity)
+  2. Signature interaction (`WeaveTimeline`): `9.1 → 9.2` (`+0.1`; woven textile frame visually anchors the horizontal loom)
+  3. Arabic / RTL correctness: `8.9 → 8.9` (`±0.0`; queued for Iter 6)
+  4. Trust UX: `9.0 → 9.0` (`±0.0`; `ConfidenceBadge` verification breakdown queued for Iter 6)
+  5. Clarity: `8.9 → 9.0` (`+0.1`; geometric dividers separate Timeline/Memo & Diff/Provenance hierarchy cleanly)
+  6. Motion polish: `8.5 → 8.5` (`±0.0`; zero layout shift from SVG patterns)
+  7. Accessibility: `9.3 → 9.3` (`±0.0`; unique `useId` patterns, `0` axe violations, `100/100` A11y across all screens)
+  8. Mobile (`360px`/`390px`): `8.7 → 8.7` (`±0.0`; awaiting Mobile Results LCP `< 1.5 s` in Iter 6)
+  9. Performance — Production: `9.5 → 9.4` (`-0.1`; Comparison AR reload improved `94 → 97`, docked `0.1` for scripted timespan TBT noise while Results mobile LCP sits at `2.1 s`)
+  10. Robustness: `9.6 → 9.6` (`±0.0`; URL persistence & adversarial suite all passing)
+- **What Failed / Reverted:** None (`0` regressions).
+- **Next Target (Iteration 6 — Arabic Polish, Verification Clarity & Mobile LCP):** Localize/isolate remaining Latin labels & mirrored directional arrows in AR views, fix `17–0` offset bidi inversion, expose individual verification check indicators in `ConfidenceBadge`, and cut Mobile `Results` navigation LCP below `1.5 s`.
+
+
 
 
 

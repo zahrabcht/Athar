@@ -1,10 +1,15 @@
 "use client";
 
+import { useId } from "react";
+
 /**
  * Abstract Najdi / Sadu geometric background tile (triangles, diamonds, stepped lines).
  * Rendered strictly at 4-6% opacity for calm editorial readability.
  */
 export function SaduBackdrop({ className = "" }: { className?: string }) {
+  const rawId = useId();
+  const patternId = `sadu-najdi-tile-${rawId.replace(/:/g, "")}`;
+
   return (
     <div
       aria-hidden="true"
@@ -14,7 +19,7 @@ export function SaduBackdrop({ className = "" }: { className?: string }) {
       <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <pattern
-            id="sadu-najdi-tile"
+            id={patternId}
             width="64"
             height="64"
             patternUnits="userSpaceOnUse"
@@ -42,7 +47,40 @@ export function SaduBackdrop({ className = "" }: { className?: string }) {
             <polygon points="64,32 56,24 56,40" fill="currentColor" fillOpacity="0.35" />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#sadu-najdi-tile)" />
+        <rect width="100%" height="100%" fill={`url(#${patternId})`} />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Subtle 10px Najdi stepped architectural trim positioned flush along a card's top inner edge.
+ * Strictly pinned to var(--pattern-opacity) (5%–5.5%) with zero layout shift.
+ */
+export function SaduEdgeTrim({ className = "" }: { className?: string }) {
+  const rawId = useId();
+  const trimId = `sadu-edge-trim-${rawId.replace(/:/g, "")}`;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 top-0 h-2.5 overflow-hidden text-[var(--text-primary)] ${className}`}
+      style={{ opacity: "var(--pattern-opacity)" }}
+    >
+      <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id={trimId} width="24" height="10" patternUnits="userSpaceOnUse">
+            <path
+              d="M0 9 H5 L9 3 H15 L19 9 H24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.1"
+              strokeLinejoin="miter"
+            />
+            <polygon points="12,4 14.5,6.5 12,9 9.5,6.5" fill="currentColor" fillOpacity="0.7" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${trimId})`} />
       </svg>
     </div>
   );
@@ -51,9 +89,9 @@ export function SaduBackdrop({ className = "" }: { className?: string }) {
 /**
  * Clean Sadu stepped geometric section divider.
  */
-export function SaduDivider() {
+export function SaduDivider({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="my-4 flex items-center gap-3" aria-hidden="true">
+    <div className={`${compact ? "my-2" : "my-4"} flex items-center gap-3`} aria-hidden="true">
       <div className="h-px flex-1 bg-[var(--border-sand)]" />
       <svg viewBox="0 0 84 16" className="h-3.5 w-20 text-[var(--color-gold)]">
         <path

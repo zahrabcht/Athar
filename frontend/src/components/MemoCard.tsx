@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, ChevronDown, ChevronUp, Copy, Download, FileText } from "lucide-react";
+import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
 import { dictionaries, formatDigits, NumeralMode } from "@/i18n";
 import { atharApi } from "@/lib/atharApi";
 import { InvestigationResult, UILanguage } from "@/lib/types";
@@ -217,7 +218,10 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
   const canDownloadFromBackend = !investigation.is_demo;
 
   return (
-    <section aria-label={t.memo.title} className="athar-card p-5 sm:p-6">
+    <section aria-label={t.memo.title} className="athar-card relative overflow-hidden p-5 sm:p-6">
+      <SaduBackdrop />
+      <SaduEdgeTrim />
+      <div className="relative z-10">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-sand)] pb-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <span
@@ -324,7 +328,8 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
 
       {/* Editorial Context: Timeline & Why It Matters */}
       {(timelineText || whyMattersText) && (
-        <div className="mt-4 border-t border-[var(--border-sand)] pt-2">
+        <div className="mt-4 pt-1">
+          <SaduDivider compact />
           <button
             type="button"
             onClick={() => setShowContext((v) => !v)}
@@ -365,6 +370,7 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
           )}
         </div>
       )}
+      </div>
     </section>
   );
 }

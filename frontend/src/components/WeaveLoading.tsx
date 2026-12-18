@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { SaduBackdrop, SaduEdgeTrim } from "@/components/SaduPatterns";
 import { dictionaries } from "@/i18n";
 import { UILanguage } from "@/lib/types";
 
@@ -39,11 +40,14 @@ export function WeaveLoading({
     <section
       role="status"
       aria-live="polite"
-      className="athar-card mx-auto max-w-2xl px-6 py-12 text-center"
+      className="athar-card relative mx-auto max-w-2xl overflow-hidden px-6 py-12 text-center"
     >
-      <p className="font-display text-xl font-bold text-[var(--text-primary)]">
-        {t.loading.title}
-      </p>
+      <SaduBackdrop />
+      <SaduEdgeTrim />
+      <div className="relative z-10">
+        <p className="font-display text-xl font-bold text-[var(--text-primary)]">
+          {t.loading.title}
+        </p>
 
       {/* SVG Sadu Textile Loom Weaving Row by Row */}
       <div className="mx-auto my-8 max-w-sm rounded-[14px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-4">
@@ -129,6 +133,7 @@ export function WeaveLoading({
           </button>
         </div>
       )}
+      </div>
     </section>
   );
 }
