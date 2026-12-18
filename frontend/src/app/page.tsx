@@ -159,110 +159,47 @@ export default function AtharApp() {
     <div
       className={`min-h-screen flex flex-col ${lang === "ar" ? "font-arabic" : "font-latin"}`}
     >
-      {/* Editorial Top Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border-sand)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      {/* Editorial Top Header (compact 2-row on mobile <= 116px, single bar on desktop) */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border-sand)] bg-[var(--bg-canvas)]/92 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
           {/* Brand */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center">
             <button
               type="button"
               onClick={() => setScreen("home")}
-              className="flex items-center gap-2.5 text-start cursor-pointer"
+              className="flex min-h-[42px] items-center gap-2 text-start cursor-pointer"
             >
-              {/* Minimalist Sadu-diamond trace mark (non-cliché, no religious/flag motifs) */}
-              <span className="flex h-9 w-9 items-center justify-center rounded-[12px] border border-[var(--color-gold)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+              <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-[10px] border border-[var(--color-gold)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2">
                   <polygon points="12,3 20,12 12,21 4,12" stroke="var(--color-gold)" />
                   <circle cx="12" cy="12" r="2.2" fill="currentColor" />
                 </svg>
               </span>
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-base font-bold tracking-wide text-[var(--text-primary)]">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <span className="font-display text-sm sm:text-base font-bold tracking-wide text-[var(--text-primary)]">
                     {t.brand.name}
                   </span>
                   <span className="text-[var(--text-muted)]">|</span>
-                  <span className="font-display text-base font-bold text-[var(--color-primary)]">
+                  <span className="font-display text-sm sm:text-base font-bold text-[var(--color-primary)]">
                     {t.brand.arabicName}
                   </span>
                 </div>
-                <p className="text-[11px] text-[var(--text-secondary)]">{t.brand.concept}</p>
+                <p className="hidden sm:block text-[11px] text-[var(--text-secondary)]">{t.brand.concept}</p>
               </div>
             </button>
           </div>
 
-          {/* 3 Primary Screens + Optional Diagnostics/Eval */}
-          <nav
-            aria-label="Primary navigation"
-            className="flex items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] p-1 text-xs font-semibold"
-          >
-            <button
-              type="button"
-              onClick={() => setScreen("home")}
-              className={`min-h-[38px] rounded-[9px] px-3.5 py-1.5 transition cursor-pointer ${
-                screen === "home"
-                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {t.nav.home}
-            </button>
-
-            <button
-              type="button"
-              disabled={!activeInvestigation}
-              onClick={() => setScreen("results")}
-              className={`min-h-[38px] rounded-[9px] px-3.5 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                screen === "results"
-                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {t.nav.results}
-            </button>
-
-            <button
-              type="button"
-              disabled={!activeInvestigation || activeInvestigation.snapshots.length < 2}
-              onClick={() => setScreen("comparison")}
-              className={`min-h-[38px] rounded-[9px] px-3.5 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                screen === "comparison"
-                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {t.nav.comparison}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setScreen("diagnostics")}
-              className={`hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 transition cursor-pointer ${
-                screen === "diagnostics"
-                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {t.nav.diagnostics}
-            </button>
-
-            <Link
-              href="/eval"
-              className="hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
-            >
-              {t.nav.eval}
-            </Link>
-          </nav>
-
-          {/* Switches: Hijri/Gregorian · Digits ٠-٩/0-9 · Theme · Language */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Mobile quick Theme + Lang directly on Row 1 to prevent 3-row mobile wrap */}
+          <div className="flex items-center gap-1.5 lg:order-3">
             <button
               type="button"
               onClick={() =>
                 setCalendar((c) => (c === "gregory" ? "islamic-umalqura" : "gregory"))
               }
+              aria-label={calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}
               title={calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+              className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
             >
               <Calendar className="h-3.5 w-3.5 text-[var(--color-gold-text)]" aria-hidden="true" />
               <span>{calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}</span>
@@ -271,8 +208,9 @@ export default function AtharApp() {
             <button
               type="button"
               onClick={() => setNumerals((n) => (n === "western" ? "arabic-indic" : "western"))}
+              aria-label={numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}
               title="Toggle numeral system"
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono-code text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+              className="hidden sm:inline-flex min-h-[40px] items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono-code text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
             >
               <Hash className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
               <span>{numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}</span>
@@ -284,6 +222,93 @@ export default function AtharApp() {
               onToggle={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
             />
             <LangSwitch lang={lang} onChange={setLang} />
+          </div>
+
+          {/* 3 Primary Screens + mobile inline calendar/numeral micro-buttons */}
+          <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:order-2">
+            <nav
+              aria-label="Primary navigation"
+              className="flex flex-1 lg:flex-initial items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] p-1 text-xs font-semibold"
+            >
+              <button
+                type="button"
+                onClick={() => setScreen("home")}
+                className={`flex-1 lg:flex-initial min-h-[42px] sm:min-h-[38px] rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+                  screen === "home"
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {t.nav.home}
+              </button>
+
+              <button
+                type="button"
+                disabled={!activeInvestigation}
+                onClick={() => setScreen("results")}
+                className={`flex-1 lg:flex-initial min-h-[42px] sm:min-h-[38px] rounded-[9px] px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  screen === "results"
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {t.nav.results}
+              </button>
+
+              <button
+                type="button"
+                disabled={!activeInvestigation || activeInvestigation.snapshots.length < 2}
+                onClick={() => setScreen("comparison")}
+                className={`flex-1 lg:flex-initial min-h-[42px] sm:min-h-[38px] rounded-[9px] px-3 py-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  screen === "comparison"
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {t.nav.comparison}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setScreen("diagnostics")}
+                className={`hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 transition cursor-pointer ${
+                  screen === "diagnostics"
+                    ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {t.nav.diagnostics}
+              </button>
+
+              <Link
+                href="/eval"
+                className="hidden sm:inline-flex min-h-[38px] items-center rounded-[9px] px-3.5 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+              >
+                {t.nav.eval}
+              </Link>
+            </nav>
+
+            {/* Mobile-only compact Calendar + Digits toggles on Row 2 */}
+            <div className="flex sm:hidden items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setCalendar((c) => (c === "gregory" ? "islamic-umalqura" : "gregory"))
+                }
+                aria-label={calendar === "gregory" ? t.toggles.gregorian : t.toggles.hijri}
+                className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
+              >
+                <Calendar className="h-4 w-4 text-[var(--color-gold-text)]" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setNumerals((n) => (n === "western" ? "arabic-indic" : "western"))}
+                aria-label={numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}
+                className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-2 font-mono-code text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+              >
+                {numerals === "western" ? t.toggles.digitsWestern : t.toggles.digitsArabic}
+              </button>
+            </div>
           </div>
         </div>
       </header>

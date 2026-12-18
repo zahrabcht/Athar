@@ -39,6 +39,10 @@ body {
   font-family: var(--font-display);
 }
 
+[dir="rtl"] .font-display {
+  letter-spacing: 0 !important;
+}
+
 .font-latin {
   font-family: var(--font-body-latin);
   line-height: 1.65;

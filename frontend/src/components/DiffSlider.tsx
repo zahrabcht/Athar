@@ -32,26 +32,40 @@ interface DiffSliderProps {
   onToggleConfirm: (changeId: string) => void;
 }
 
+function detectScriptDir(text: string): "rtl" | "ltr" {
+  return /[\u0600-\u06FF]/.test(text) ? "rtl" : "ltr";
+}
+
 function HighlightedWording({
   tokens,
   fallbackText,
   mode,
-  lang,
 }: {
   tokens: WordDiffToken[];
   fallbackText: string;
   mode: "before" | "after";
-  lang: UILanguage;
 }) {
+  const sampleText =
+    fallbackText && fallbackText !== "—"
+      ? fallbackText
+      : tokens.map((t) => t.text).join(" ");
+  const scriptDir = detectScriptDir(sampleText);
+
   if (!tokens || tokens.length === 0) {
     return (
-      <span dir="auto" className={lang === "ar" ? "font-arabic" : "font-latin"}>
+      <span
+        dir={scriptDir}
+        className={`block ${scriptDir === "rtl" ? "font-arabic text-right" : "font-latin text-left"}`}
+      >
         {fallbackText}
       </span>
     );
   }
   return (
-    <span dir="auto" className={lang === "ar" ? "font-arabic" : "font-latin"}>
+    <div
+      dir={scriptDir}
+      className={`${scriptDir === "rtl" ? "font-arabic text-right" : "font-latin text-left"}`}
+    >
       {tokens.map((tok, i) => {
         if (tok.op === "equal") return <span key={i}>{tok.text} </span>;
         if (tok.op === "delete" && mode === "before") {
@@ -76,7 +90,7 @@ function HighlightedWording({
         }
         return null;
       })}
-    </span>
+    </div>
   );
 }
 
@@ -173,7 +187,7 @@ export function DiffSlider({
             type="button"
             onClick={() => setViewMode("side")}
             aria-pressed={viewMode === "side"}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
               viewMode === "side"
                 ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -186,7 +200,7 @@ export function DiffSlider({
             type="button"
             onClick={() => setViewMode("slider")}
             aria-pressed={viewMode === "slider"}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
               viewMode === "slider"
                 ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -204,7 +218,7 @@ export function DiffSlider({
           <button
             type="button"
             onClick={() => setTypeFilter("all")}
-            className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            className={`min-h-[42px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
               typeFilter === "all"
                 ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
                 : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
@@ -217,7 +231,7 @@ export function DiffSlider({
               key={ct}
               type="button"
               onClick={() => setTypeFilter(ct)}
-              className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              className={`min-h-[42px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 typeFilter === ct
                   ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                   : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
@@ -331,7 +345,6 @@ export function DiffSlider({
                       tokens={activeChange.word_diff_tokens}
                       fallbackText={activeChange.before_text || "—"}
                       mode="before"
-                      lang={lang}
                     />
                   </div>
                 </div>
@@ -351,7 +364,6 @@ export function DiffSlider({
                       tokens={activeChange.word_diff_tokens}
                       fallbackText={activeChange.after_text || "—"}
                       mode="after"
-                      lang={lang}
                     />
                   </div>
                 </div>
@@ -382,7 +394,6 @@ export function DiffSlider({
                           tokens={activeChange.word_diff_tokens}
                           fallbackText={activeChange.before_text || "—"}
                           mode="before"
-                          lang={lang}
                         />
                       </div>
                     </div>
@@ -411,7 +422,6 @@ export function DiffSlider({
                           tokens={activeChange.word_diff_tokens}
                           fallbackText={activeChange.after_text || "—"}
                           mode="after"
-                          lang={lang}
                         />
                       </div>
                     </div>

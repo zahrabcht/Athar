@@ -119,7 +119,7 @@ export function VersionNode({
           href={snapshot.archive_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[38px] items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
+          className="inline-flex min-h-[42px] sm:min-h-[38px] items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline"
         >
           <span>{t.results.viewArchived}</span>
           <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -129,7 +129,7 @@ export function VersionNode({
           <button
             type="button"
             onClick={onSelect}
-            className="min-h-[38px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+            className="min-h-[42px] sm:min-h-[38px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
           >
             {t.results.openComparison}
           </button>

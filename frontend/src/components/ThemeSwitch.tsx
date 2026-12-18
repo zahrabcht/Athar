@@ -23,7 +23,7 @@ export function ThemeSwitch({ theme, lang, onToggle }: ThemeSwitchProps) {
       onClick={onToggle}
       aria-label={isDark ? t.toggles.themeLight : t.toggles.themeDark}
       title={isDark ? t.toggles.themeLight : t.toggles.themeDark}
-      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+      className="inline-flex min-h-[42px] sm:min-h-[40px] min-w-[42px] items-center justify-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
     >
       {isDark ? (
         <Sun className="h-3.5 w-3.5 text-[var(--color-gold)]" />

@@ -105,8 +105,8 @@ export function ClaimInput({
           </div>
 
           <h1
-            className={`font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl ${
-              lang === "ar" ? "leading-[1.45]" : "leading-tight"
+            className={`font-display text-2xl font-bold text-[var(--text-primary)] sm:text-4xl ${
+              lang === "ar" ? "tracking-normal leading-[1.55]" : "tracking-tight leading-tight"
             }`}
           >
             {t.hero.title}
@@ -142,7 +142,7 @@ export function ClaimInput({
                   <button
                     type="button"
                     onClick={() => setShowCandidates((v) => !v)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--color-gold)] hover:text-[var(--text-primary)] transition cursor-pointer"
+                    className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--color-gold)] hover:text-[var(--text-primary)] transition cursor-pointer"
                   >
                     <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.hero.attachUrls}</span>
@@ -253,7 +253,7 @@ export function ClaimInput({
                   key={preset.url}
                   type="button"
                   onClick={() => setInputText(preset.url)}
-                  className="min-h-[38px] rounded-full border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[38px] rounded-full border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
                 >
                   {preset.label}
                 </button>
@@ -263,7 +263,7 @@ export function ClaimInput({
             <button
               type="button"
               onClick={onLaunchDemo}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--color-gold)]/65 bg-[var(--color-gold-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
+              className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--color-gold)]/65 bg-[var(--color-gold-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-gold)] transition cursor-pointer"
             >
               <Sparkles className="h-3 w-3 text-[var(--color-gold)]" aria-hidden="true" />
               <span>{t.hero.demoButton}</span>
@@ -316,7 +316,7 @@ export function ClaimInput({
                       e.stopPropagation();
                       onDeleteSaved(item.investigation_id);
                     }}
-                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>

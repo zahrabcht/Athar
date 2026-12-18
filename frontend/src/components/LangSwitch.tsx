@@ -27,7 +27,7 @@ export function LangSwitch({ lang, onChange }: LangSwitchProps) {
         type="button"
         onClick={() => onChange("en")}
         aria-pressed={lang === "en"}
-        className={`min-h-[38px] min-w-[40px] rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+        className={`min-h-[42px] sm:min-h-[38px] min-w-[42px] rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
           lang === "en"
             ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -39,7 +39,7 @@ export function LangSwitch({ lang, onChange }: LangSwitchProps) {
         type="button"
         onClick={() => onChange("ar")}
         aria-pressed={lang === "ar"}
-        className={`min-h-[38px] min-w-[44px] rounded-[9px] px-3 py-1.5 font-arabic transition cursor-pointer ${
+        className={`min-h-[42px] sm:min-h-[38px] min-w-[44px] rounded-[9px] px-3 py-1.5 font-arabic transition cursor-pointer ${
           lang === "ar"
             ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
             : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
