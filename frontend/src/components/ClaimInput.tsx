@@ -257,8 +257,13 @@ export function ClaimInput({
                   </span>
                 )}
               </div>
-              <span className="font-mono-code text-[10px] text-[var(--text-muted)]">
-                WAYBACK + MEMENTO
+              <span className="inline-flex items-center gap-1.5 font-mono-code text-[10px] text-[var(--text-muted)]">
+                {probe?.available && (
+                  <span className="rounded-full bg-[var(--color-primary-soft)] px-2 py-0.5 font-sans text-[11px] font-semibold text-[var(--color-primary)]">
+                    {t.hero.probeReady}
+                  </span>
+                )}
+                <span>WAYBACK + MEMENTO</span>
               </span>
             </div>
           )}
@@ -304,10 +309,15 @@ export function ClaimInput({
 
       {/* Recent Genuine Saved Traces */}
       <section className="mx-auto min-h-[250px] max-w-4xl">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-            {t.hero.recentTitle}
-          </h2>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+              {t.hero.recentTitle}
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {t.hero.recentSubtitle}
+            </p>
+          </div>
           <span className="font-mono-code text-xs text-[var(--text-muted)]">
             {formatDigits(history.length, numerals)}
           </span>
@@ -319,55 +329,87 @@ export function ClaimInput({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {history.slice(0, 6).map((item) => (
-              <div
-                key={item.investigation_id}
-                role="button"
-                tabIndex={0}
-                onClick={() => onSelectSaved(item.investigation_id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelectSaved(item.investigation_id);
-                  }
-                }}
-                className={`athar-card group flex flex-col justify-between border-s-2 p-4 text-start hover:border-[var(--color-primary)] transition cursor-pointer ${
-                  item.verified_change_count > 0
-                    ? "border-s-[var(--color-gold)]"
-                    : "border-s-[var(--color-primary)]/40"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)]" dir="auto">
-                    {item.title_preview || item.input_text}
-                  </p>
-                  <button
-                    type="button"
-                    aria-label="Delete saved investigation"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteSaved(item.investigation_id);
+            {[...history]
+              .sort((a, b) => {
+                const scoreA = a.verified_change_count * 10 + a.snapshot_count;
+                const scoreB = b.verified_change_count * 10 + b.snapshot_count;
+                if (scoreB !== scoreA) return scoreB - scoreA;
+                return b.created_at.localeCompare(a.created_at);
+              })
+              .slice(0, 6)
+              .map((item) => {
+                const hasChanges = item.verified_change_count > 0;
+                const hasSnaps = item.snapshot_count > 0;
+                const statusLabel = hasChanges
+                  ? t.hero.statusVerified
+                  : hasSnaps
+                    ? t.hero.statusArchived
+                    : t.hero.statusNoArchives;
+                return (
+                  <div
+                    key={item.investigation_id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onSelectSaved(item.investigation_id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectSaved(item.investigation_id);
+                      }
                     }}
-                    className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
+                    className={`athar-card group flex flex-col justify-between border-s-2 p-4 text-start hover:border-[var(--color-primary)] transition cursor-pointer ${
+                      hasChanges
+                        ? "border-s-[var(--color-gold)]"
+                        : hasSnaps
+                          ? "border-s-[var(--color-primary)]/45"
+                          : "border-s-[var(--border-strong)]"
+                    }`}
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            hasChanges
+                              ? "bg-[var(--color-primary-soft)] text-[var(--color-primary)]"
+                              : hasSnaps
+                                ? "bg-[var(--color-gold-soft)] text-[var(--color-gold-text)]"
+                                : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                          }`}
+                        >
+                          {statusLabel}
+                        </span>
+                        <p className="line-clamp-2 text-sm font-semibold text-[var(--text-primary)]" dir="auto">
+                          {item.title_preview || item.input_text}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={t.hero.deleteSaved}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteSaved(item.investigation_id);
+                        }}
+                        className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center rounded p-1 text-[var(--text-muted)] opacity-75 hover:text-[var(--color-alert)] hover:opacity-100 transition cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-sand)] pt-2 text-[11px] text-[var(--text-secondary)]">
-                  <span className="inline-flex items-center gap-1 font-mono-code">
-                    <Clock className="h-3 w-3" aria-hidden="true" />
-                    {formatAtharDate(item.created_at, lang, calendar, numerals)}
-                  </span>
-                  <span>
-                    <strong className="text-[var(--color-primary)]">
-                      {formatDigits(item.verified_change_count, numerals)}
-                    </strong>{" "}
-                    / {formatDigits(item.snapshot_count, numerals)}
-                  </span>
-                </div>
-              </div>
-            ))}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-sand)] pt-2 text-[11px] text-[var(--text-secondary)]">
+                      <span className="inline-flex items-center gap-1 font-mono-code">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {formatAtharDate(item.created_at, lang, calendar, numerals)}
+                      </span>
+                      <span className="font-medium">
+                        <strong className="text-[var(--color-primary)]">
+                          {formatDigits(item.verified_change_count, numerals)}
+                        </strong>{" "}
+                        {t.hero.shiftsWord} · {formatDigits(item.snapshot_count, numerals)} {t.hero.copiesWord}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         )}
       </section>

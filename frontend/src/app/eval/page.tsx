@@ -6,21 +6,45 @@ import { ArrowLeft } from "lucide-react";
 import { EvalPanel } from "@/components/EvalAndDiagnostics";
 import { LangSwitch } from "@/components/LangSwitch";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { dictionaries, ThemeMode } from "@/i18n";
+import { dictionaries, NumeralMode, ThemeMode } from "@/i18n";
 import { UILanguage } from "@/lib/types";
 
 export default function EvalRoutePage() {
   const [lang, setLang] = useState<UILanguage>("en");
   const [theme, setTheme] = useState<ThemeMode>("light");
+  const [numerals, setNumerals] = useState<NumeralMode>("western");
   const t = dictionaries[lang];
+
+  useEffect(() => {
+    try {
+      const savedLang = window.localStorage.getItem("athar_lang");
+      const savedTheme = window.localStorage.getItem("athar_theme");
+      const savedNum = window.localStorage.getItem("athar_numerals");
+      if (savedLang === "ar" || savedLang === "en") setLang(savedLang);
+      if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
+      if (savedNum === "western" || savedNum === "arabic-indic") setNumerals(savedNum);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = lang;
+    try {
+      window.localStorage.setItem("athar_lang", lang);
+    } catch {
+      // ignore
+    }
   }, [lang]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    try {
+      window.localStorage.setItem("athar_theme", theme);
+    } catch {
+      // ignore
+    }
   }, [theme]);
 
   return (
@@ -50,7 +74,7 @@ export default function EvalRoutePage() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <EvalPanel lang={lang} />
+        <EvalPanel lang={lang} numerals={numerals} />
       </main>
     </div>
   );

@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { MotionConfig } from "framer-motion";
 import { AlertTriangle, ArrowLeft, Calendar, Hash, Layers, ShieldAlert, WifiOff } from "lucide-react";
 import { ClaimInput } from "@/components/ClaimInput";
 import { DiffSlider } from "@/components/DiffSlider";
-import { DiagnosticsPanel } from "@/components/EvalAndDiagnostics";
+import { DiagnosticsPanel, EvalPanel } from "@/components/EvalAndDiagnostics";
 import { LangSwitch } from "@/components/LangSwitch";
 import { MemoCard } from "@/components/MemoCard";
 import { SaduBackdrop } from "@/components/SaduPatterns";
@@ -55,6 +54,33 @@ export default function AtharApp() {
   const lastFailedActionRef = useRef<(() => void) | null>(null);
 
   const t = dictionaries[lang];
+
+  // Persist user preferences cleanly across Home and /eval deep links
+  useEffect(() => {
+    try {
+      const savedLang = window.localStorage.getItem("athar_lang");
+      const savedTheme = window.localStorage.getItem("athar_theme");
+      const savedCal = window.localStorage.getItem("athar_calendar");
+      const savedNum = window.localStorage.getItem("athar_numerals");
+      if (savedLang === "ar" || savedLang === "en") setLang(savedLang);
+      if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
+      if (savedCal === "gregory" || savedCal === "islamic-umalqura") setCalendar(savedCal);
+      if (savedNum === "western" || savedNum === "arabic-indic") setNumerals(savedNum);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("athar_lang", lang);
+      window.localStorage.setItem("athar_theme", theme);
+      window.localStorage.setItem("athar_calendar", calendar);
+      window.localStorage.setItem("athar_numerals", numerals);
+    } catch {
+      // ignore storage errors
+    }
+  }, [lang, theme, calendar, numerals]);
 
   // Track live browser online/offline state for proactive UX banner & localized errors
   useEffect(() => {
@@ -383,12 +409,17 @@ export default function AtharApp() {
                 {t.nav.diagnostics}
               </button>
 
-              <Link
-                href="/eval"
-                className="hidden sm:inline-flex min-h-[40px] items-center rounded-none border-b-2 border-transparent px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+              <button
+                type="button"
+                onClick={() => setScreen("eval")}
+                className={`hidden sm:inline-flex min-h-[40px] items-center rounded-none px-3 py-1.5 transition cursor-pointer ${
+                  screen === "eval"
+                    ? "text-[var(--text-primary)] border-b-2 border-[var(--color-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-b-2 border-transparent"
+                }`}
               >
                 {t.nav.eval}
-              </Link>
+              </button>
             </nav>
 
             {/* Mobile-only compact Calendar + Digits toggles on Row 2 */}
@@ -422,8 +453,8 @@ export default function AtharApp() {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 focus:outline-none"
       >
-        {/* Explicit DEMO / تجريبي Banner whenever viewing sample fixture */}
-        {activeInvestigation?.is_demo && screen !== "home" && (
+        {/* Explicit DEMO / تجريبي Banner whenever viewing sample investigation content */}
+        {activeInvestigation?.is_demo && (screen === "results" || screen === "comparison") && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[var(--color-gold)] bg-[var(--color-gold-soft)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="whitespace-nowrap shrink-0 rounded bg-[var(--color-gold)] px-2.5 py-1 text-[11px] font-bold text-[#14213D]">
@@ -517,9 +548,25 @@ export default function AtharApp() {
               className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
-              {t.nav.backHome}
+              {activeInvestigation ? t.nav.results : t.nav.backHome}
             </button>
-            <DiagnosticsPanel lang={lang} activeInvestigation={activeInvestigation} />
+            <DiagnosticsPanel
+              lang={lang}
+              activeInvestigation={activeInvestigation}
+              numerals={numerals}
+            />
+          </div>
+        ) : screen === "eval" ? (
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => setScreen(activeInvestigation ? "results" : "home")}
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" />
+              {activeInvestigation ? t.nav.results : t.nav.backHome}
+            </button>
+            <EvalPanel lang={lang} numerals={numerals} />
           </div>
         ) : screen === "home" || !activeInvestigation ? (
           <ClaimInput
@@ -652,12 +699,13 @@ export default function AtharApp() {
             <span>{t.trust.footer}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Link
-              href="/eval"
-              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] items-center justify-center rounded-[10px] px-3 hover:text-[var(--color-primary)] hover:underline"
+            <button
+              type="button"
+              onClick={() => setScreen("eval")}
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] items-center justify-center rounded-[10px] px-3 hover:text-[var(--color-primary)] hover:underline cursor-pointer"
             >
               {t.nav.eval}
-            </Link>
+            </button>
             <button
               type="button"
               onClick={() => setScreen("diagnostics")}

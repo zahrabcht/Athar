@@ -223,22 +223,32 @@ export function DiffSlider({
     [investigation.verified_changes, investigation.possible_changes]
   );
 
-  const pairChanges = useMemo(() => {
-    return allChanges.filter((c) => {
-      const pairOk =
+  const changesForSelectedPair = useMemo(() => {
+    return allChanges.filter(
+      (c) =>
         (!selectedSnapAId || c.source_snapshot_a === selectedSnapAId) &&
-        (!selectedSnapBId || c.source_snapshot_b === selectedSnapBId);
-      const typeOk = typeFilter === "all" || c.change_type === typeFilter;
-      return pairOk && typeOk;
-    });
-  }, [allChanges, selectedSnapAId, selectedSnapBId, typeFilter]);
+        (!selectedSnapBId || c.source_snapshot_b === selectedSnapBId)
+    );
+  }, [allChanges, selectedSnapAId, selectedSnapBId]);
+
+  const uniqueTypes = useMemo(
+    () => Array.from(new Set(changesForSelectedPair.map((c) => c.change_type))),
+    [changesForSelectedPair]
+  );
+
+  const effectiveTypeFilter =
+    typeFilter === "all" || uniqueTypes.includes(typeFilter as VerifiedChange["change_type"])
+      ? typeFilter
+      : "all";
+
+  const pairChanges = useMemo(() => {
+    return changesForSelectedPair.filter(
+      (c) => effectiveTypeFilter === "all" || c.change_type === effectiveTypeFilter
+    );
+  }, [changesForSelectedPair, effectiveTypeFilter]);
 
   const activeChange: VerifiedChange | undefined =
-    pairChanges.find((c) => c.change_id === selectedChangeId) ||
-    pairChanges[0] ||
-    allChanges[0];
-
-  const uniqueTypes = Array.from(new Set(allChanges.map((c) => c.change_type)));
+    pairChanges.find((c) => c.change_id === selectedChangeId) || pairChanges[0];
 
   return (
     <section aria-label={t.comparison.title} className="space-y-5">
@@ -315,49 +325,81 @@ export function DiffSlider({
       </div>
 
       {/* Category Filter Pills + Color Underline Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTypeFilter("all")}
-            className={`min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              typeFilter === "all"
-                ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
-                : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-            }`}
-          >
-            {t.comparison.allTypes}
-          </button>
-          {uniqueTypes.map((ct) => (
+      {changesForSelectedPair.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              key={ct}
               type="button"
-              onClick={() => setTypeFilter(ct)}
+              onClick={() => setTypeFilter("all")}
               className={`min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                typeFilter === ct
-                  ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                effectiveTypeFilter === "all"
+                  ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
                   : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
               }`}
             >
-              {t.changeTypes[ct]}
+              {t.comparison.allTypes} ({formatDigits(changesForSelectedPair.length, numerals)})
             </button>
-          ))}
-        </div>
+            {uniqueTypes.map((ct) => {
+              const count = changesForSelectedPair.filter((c) => c.change_type === ct).length;
+              return (
+                <button
+                  key={ct}
+                  type="button"
+                  onClick={() => setTypeFilter(ct)}
+                  className={`min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    effectiveTypeFilter === ct
+                      ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                      : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {t.changeTypes[ct]} ({formatDigits(count, numerals)})
+                </button>
+              );
+            })}
+          </div>
 
-        <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
-          <span className="border-b-2 border-[var(--color-alert)] pb-0.5">
-            {t.comparison.removedLegend}
-          </span>
-          <span className="border-b-2 border-[var(--color-primary)] pb-0.5">
-            {t.comparison.addedLegend}
-          </span>
+          <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
+            <span className="border-b-2 border-[var(--color-alert)] pb-0.5">
+              {t.comparison.removedLegend}
+            </span>
+            <span className="border-b-2 border-[var(--color-primary)] pb-0.5">
+              {t.comparison.addedLegend}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {!activeChange ? (
-        <div className="athar-card p-8 text-center text-sm text-[var(--text-secondary)]">
-          {t.results.noChanges}
-        </div>
+        allChanges.length === 0 ? (
+          <div className="athar-card p-8 text-center text-sm text-[var(--text-secondary)]">
+            {t.results.noChanges}
+          </div>
+        ) : (
+          <div className="athar-card space-y-3 p-8 text-center">
+            <p className="font-display text-base font-bold text-[var(--text-primary)]">
+              {t.comparison.noPairChangesTitle}
+            </p>
+            <p className="mx-auto max-w-md text-xs text-[var(--text-secondary)]">
+              {changesForSelectedPair.length === 0
+                ? t.comparison.noPairChangesHint
+                : t.comparison.noFilterMatch}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setTypeFilter("all");
+                const firstTarget = changesForSelectedPair[0] || allChanges[0];
+                if (firstTarget) {
+                  onChangePair(firstTarget.source_snapshot_a, firstTarget.source_snapshot_b);
+                  onSelectChangeId(firstTarget.change_id);
+                }
+              }}
+              className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-[10px] bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-[var(--color-primary-contrast)] hover:opacity-90 cursor-pointer"
+            >
+              {t.comparison.jumpToFirstChange}
+            </button>
+          </div>
+        )
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Change Selector List */}
@@ -439,8 +481,8 @@ export function DiffSlider({
                       {t.comparison.beforeLabel}
                     </span>
                     <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
-                      [{formatDigits(activeChange.before_offset_start, numerals)}:
-                      {formatDigits(activeChange.before_offset_end, numerals)}]
+                      {t.comparison.charsRange} {formatDigits(activeChange.before_offset_start, numerals)}–
+                      {formatDigits(activeChange.before_offset_end, numerals)}
                     </span>
                   </div>
                   <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">
@@ -459,8 +501,8 @@ export function DiffSlider({
                       {t.comparison.afterLabel}
                     </span>
                     <span dir="ltr" className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
-                      [{formatDigits(activeChange.after_offset_start, numerals)}:
-                      {formatDigits(activeChange.after_offset_end, numerals)}]
+                      {t.comparison.charsRange} {formatDigits(activeChange.after_offset_start, numerals)}–
+                      {formatDigits(activeChange.after_offset_end, numerals)}
                     </span>
                   </div>
                   <div className="max-h-72 overflow-y-auto pe-1 text-sm text-[var(--text-primary)]">

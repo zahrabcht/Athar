@@ -282,6 +282,71 @@ async function run() {
       downloadThroughput: -1,
       uploadThroughput: -1,
     });
+    await sleep(300);
+
+    // 7) Judge-ready MemoCard DEMO exports + Editorial context
+    await client.ev("Array.from(document.querySelectorAll('button')).find(b => b.innerText.trim() === 'EN')?.click()");
+    await sleep(250);
+    await client.ev("Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('Preview DEMO'))?.click()");
+    await sleep(500);
+    const memoExportsOk = await client.ev(`(() => {
+      const btns = Array.from(document.querySelectorAll('button')).map(b => b.innerText);
+      const hasMd = btns.some(t => /Markdown/i.test(t));
+      const hasPdf = btns.some(t => /Export PDF/i.test(t));
+      const hasWhy = /why it matters/i.test(document.body.innerText);
+      return { hasMd, hasPdf, hasWhy };
+    })()`);
+    assert.deepEqual(memoExportsOk, { hasMd: true, hasPdf: true, hasWhy: true }, "DEMO MemoCard must render Markdown, Export PDF, and Why it matters");
+
+    // 8) Compare pair-scoped filter chips + honest non-adjacent pair empty message
+    await client.ev("Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('Open comparison'))?.click()");
+    await sleep(400);
+    const noPhantomTypeForPair = await client.ev("!Array.from(document.querySelectorAll('button')).some(b => b.innerText.includes('Number change ('))");
+    assert.equal(noPhantomTypeForPair, true, "Snapshot pair 1->2 must not advertise phantom Number change chip from pair 2->3");
+    await client.ev(`(() => {
+      const selects = document.querySelectorAll('select');
+      if (selects.length >= 2) {
+        const s2 = selects[1];
+        const setSel = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+        setSel.call(s2, s2.options[2].value);
+        s2.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    })()`);
+    await sleep(300);
+    const nonAdjacentNotice = await client.ev("document.body.innerText.includes('No direct diff recorded between these two snapshots')");
+    assert.equal(nonAdjacentNotice, true, "Selecting non-adjacent pair 1->3 must NOT silently show 1->2 changes");
+
+    // 9) Stateful Eval + Diagnostics preserve Dark Mode + Arabic RTL cleanly
+    await client.ev("Array.from(document.querySelectorAll('button')).find(b => b.innerText.trim() === 'عربي')?.click()");
+    await sleep(200);
+    await client.ev("Array.from(document.querySelectorAll('button')).find(b => b.innerText.includes('نيلي ليلي'))?.click()");
+    await sleep(200);
+    await client.ev("Array.from(document.querySelectorAll('header nav button')).find(b => b.innerText.trim() === 'التقييم')?.click()");
+    await sleep(700);
+    const statefulEvalOk = await client.ev(`(() => ({
+      dir: document.documentElement.dir,
+      theme: document.documentElement.getAttribute('data-theme'),
+      hasArEval: document.body.innerText.includes('مجموعة التقييم المرجعية'),
+      hasDemoBanner: document.body.innerText.includes('DEMO / تجريبي')
+    }))()`);
+    assert.equal(statefulEvalOk.dir, "rtl", "Switching to Eval must preserve Arabic RTL");
+    assert.equal(statefulEvalOk.theme, "dark", "Switching to Eval must preserve Night Indigo dark mode");
+    assert.equal(statefulEvalOk.hasArEval, true, "Eval panel KPIs and title must localize into Arabic");
+    assert.equal(statefulEvalOk.hasDemoBanner, false, "Eval view must NOT display the sample-story DEMO banner");
+
+    // Clean up transient 5k-char test row created in step 2 so Saved Traces stays pristine
+    await client.ev(`(async () => {
+      try {
+        const res = await fetch('/api/investigations?limit=15');
+        const list = await res.json();
+        for (const item of list) {
+          if ((item.input_text || '').includes('vision2030.gov.sa/ar/report?q=2030')) {
+            await fetch('/api/investigations/' + encodeURIComponent(item.investigation_id), { method: 'DELETE' });
+          }
+        }
+      } catch {}
+    })()`);
+    await sleep(250);
 
     assert.equal(client.consoleErrors.length, 0, `Unexpected console errors: ${client.consoleErrors}`);
     assert.equal(client.pageErrors.length, 0, `Unexpected page errors: ${client.pageErrors}`);

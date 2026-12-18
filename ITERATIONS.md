@@ -112,4 +112,20 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
   - Frontend: `frontend/tests/adversarial.regression.mjs` via `npm run test:regression` (`PASS: All frontend adversarial regression assertions passed.`).
   - Verified post-fix captures `fixed_01_invisible_rejected.png` through `fixed_06_loading_cancel_ar.png` with zero console errors or page exceptions.
 
+---
+## Iteration 7 (90-Second Competition Judge Walkthrough & Top-3 Polish Fixes)
+- **Judge Review Before Capture ([judge_before](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/judge_before)):**
+  1. `Saved Traces` on Home showed 13 mostly failed/QA test records (`0 / 0`, XSS strings, duplicate loading-cancel tests) hiding the completed real `Saudi Vision 2030` Wayback trace (`8 / 3`), and rendered ambiguous `8 / 3` ratios instead of clear status labels.
+  2. `MemoCard` hid both `Markdown` and `Export PDF` on DEMO flows (`canDownloadFromBackend = !is_demo`) and omitted `Timeline context` & `Why it matters` from the card view.
+  3. `DiffSlider` showed phantom category pills (`Number change`) across pairs lacking that change and fell back to `allChanges[0]` when selecting non-adjacent pairs (`1 → 3`), while clicking `Eval` navigated to `/eval` dropping RTL/dark mode and `Diagnostics` displayed an empty Groq table + DEMO banner above live backend telemetry.
+- **Top 3 Judge Fixes Applied (`ClaimInput.tsx`, `MemoCard.tsx`, `DiffSlider.tsx`, `EvalAndDiagnostics.tsx`, `page.tsx`, `eval/page.tsx`, `en.json`, `ar.json`, `adversarial.regression.mjs`):**
+  1. Purged transient QA test rows from `data/athar.db`, ran a genuine bilingual Arabic trace (`رؤية السعودية 2030`), added `Ready — click Verify now` probe chip, sorted verified traces prominently, and replaced `N / M` fractions with clear status pills (`Verified`/`Archived`/`No archives`) + `{N} shifts · {M} copies`.
+  2. Enabled working **Markdown** and print-ready **Export PDF** actions on DEMO as well as real backend traces, plus surfaced `Timeline context` and `Why it matters` in `MemoCard.tsx`.
+  3. Scoped `Compare` filter pills strictly to the selected snapshot pair with `Jump to verified shift` on non-adjacent pairs (`chars 0–125` labels), unified `Eval` inside `page.tsx` with persistent theme/language sync, localized `Diagnostics`/`Eval` Arabic labels, added explicit `"Offline Deterministic Baseline"` clarifier, and separated DEMO notices from live system telemetry.
+- **Post-Fix Verification ([judge_after](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/judge_after)):**
+  - Backend: `pytest tests -v` -> **`30 passed, 2 warnings`**.
+  - Frontend: `npm run test:regression` (`9` adversarial + judge readiness checks + automated DB cleanup) -> **`PASS: All frontend adversarial regression assertions passed.`**
+  - Judge re-review (`judge_review_90s.mjs`) completed with `consoleErrors: []`, `pageErrors: []`, `failedRequests: []`.
+
+
 
