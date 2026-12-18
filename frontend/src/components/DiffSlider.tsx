@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, CheckCircle2, Columns2, ExternalLink, MoveHorizontal } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, Columns2, ExternalLink, MoveHorizontal } from "lucide-react";
 import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
 import {
   CalendarSystem,
@@ -17,7 +17,7 @@ import {
   WordDiffToken,
 } from "@/lib/types";
 import { ChangeChip } from "./ChangeChip";
-import { ConfidenceBadge } from "./ConfidenceBadge";
+import { ConfidenceBadge, VerificationGateStrip } from "./ConfidenceBadge";
 
 interface DiffSliderProps {
   investigation: InvestigationResult;
@@ -31,6 +31,8 @@ interface DiffSliderProps {
   onSelectChangeId: (id: string) => void;
   onChangePair: (aId: string, bId: string) => void;
   onToggleConfirm: (changeId: string) => void;
+  onBack?: () => void;
+  backLabel?: string;
 }
 
 function detectScriptDir(text: string): "rtl" | "ltr" {
@@ -213,6 +215,8 @@ export function DiffSlider({
   onSelectChangeId,
   onChangePair,
   onToggleConfirm,
+  onBack,
+  backLabel,
 }: DiffSliderProps) {
   const t = dictionaries[lang];
   const [viewMode, setViewMode] = useState<"side" | "slider">("side");
@@ -252,8 +256,8 @@ export function DiffSlider({
     pairChanges.find((c) => c.change_id === selectedChangeId) || pairChanges[0];
 
   return (
-    <section aria-label={t.comparison.title} className="space-y-5">
-      {/* Section Heading Landmark */}
+    <section aria-label={t.comparison.title} className="space-y-2.5 sm:space-y-5">
+      {/* Section Heading Landmark + Compact Back Action */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span
@@ -264,20 +268,31 @@ export function DiffSlider({
             {t.comparison.title}
           </h2>
         </div>
+
+        {onBack && backLabel && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+            <span>{backLabel}</span>
+          </button>
+        )}
       </div>
 
       {/* Toolbar: Snapshot selector + Mode toggle */}
-      <div className="athar-card relative flex flex-wrap items-center justify-between gap-3 overflow-hidden p-4">
+      <div className="athar-card relative flex flex-wrap items-center justify-between gap-2 sm:gap-3 overflow-hidden p-2.5 sm:p-4">
         <SaduEdgeTrim />
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <label className="flex w-full sm:w-auto flex-wrap items-center gap-2">
-            <span className="font-medium text-[var(--text-secondary)]">
+        <div className="flex w-full sm:w-auto flex-wrap items-center gap-2 sm:gap-3 text-xs">
+          <label className="flex w-full sm:w-auto items-center gap-2">
+            <span className="shrink-0 font-medium text-[var(--text-secondary)]">
               {t.comparison.beforeLabel}:
             </span>
             <select
               value={selectedSnapAId}
               onChange={(e) => onChangePair(e.target.value, selectedSnapBId)}
-              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
+              className="min-w-0 flex-1 sm:flex-initial max-w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
             >
               {investigation.snapshots.map((s, idx) => (
                 <option key={s.snapshot_id} value={s.snapshot_id}>
@@ -287,14 +302,14 @@ export function DiffSlider({
             </select>
           </label>
 
-          <label className="flex w-full sm:w-auto flex-wrap items-center gap-2">
-            <span className="font-medium text-[var(--text-secondary)]">
+          <label className="flex w-full sm:w-auto items-center gap-2">
+            <span className="shrink-0 font-medium text-[var(--text-secondary)]">
               {t.comparison.afterLabel}:
             </span>
             <select
               value={selectedSnapBId}
               onChange={(e) => onChangePair(selectedSnapAId, e.target.value)}
-              className="w-full sm:w-auto max-w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
+              className="min-w-0 flex-1 sm:flex-initial max-w-full min-h-[44px] sm:min-h-[40px] rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono-code text-xs text-[var(--text-primary)]"
             >
               {investigation.snapshots.map((s, idx) => (
                 <option key={s.snapshot_id} value={s.snapshot_id}>
@@ -308,13 +323,13 @@ export function DiffSlider({
         <div
           role="group"
           aria-label={t.comparison.title}
-          className="inline-flex rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-1 text-xs font-semibold"
+          className="inline-flex w-full sm:w-auto justify-between sm:justify-start rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)] p-1 text-xs font-semibold"
         >
           <button
             type="button"
             onClick={() => setViewMode("side")}
             aria-pressed={viewMode === "side"}
-            className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex flex-1 sm:flex-initial justify-center min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
               viewMode === "side"
                 ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -327,7 +342,7 @@ export function DiffSlider({
             type="button"
             onClick={() => setViewMode("slider")}
             aria-pressed={viewMode === "slider"}
-            className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
+            className={`inline-flex flex-1 sm:flex-initial justify-center min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[9px] px-3 py-1.5 transition cursor-pointer ${
               viewMode === "slider"
                 ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -341,12 +356,12 @@ export function DiffSlider({
 
       {/* Category Filter Pills + Color Underline Legend */}
       {changesForSelectedPair.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex w-full sm:w-auto items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             <button
               type="button"
               onClick={() => setTypeFilter("all")}
-              className={`min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              className={`shrink-0 min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                 effectiveTypeFilter === "all"
                   ? "bg-[var(--text-primary)] text-[var(--bg-canvas)]"
                   : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
@@ -361,7 +376,7 @@ export function DiffSlider({
                   key={ct}
                   type="button"
                   onClick={() => setTypeFilter(ct)}
-                  className={`min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  className={`shrink-0 min-h-[44px] sm:min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                     effectiveTypeFilter === ct
                       ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
                       : "border border-[var(--border-sand)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
@@ -425,9 +440,41 @@ export function DiffSlider({
           </div>
         )
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Change Selector List */}
-          <div className="space-y-2.5 lg:col-span-4">
+        <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-12">
+          {/* MOBILE Change Selector Horizontal Strip (keeps Before/After diff visible in first 390x844 viewport) */}
+          <div className="flex items-stretch gap-2 overflow-x-auto pb-1 snap-x lg:hidden">
+            {pairChanges.map((chg, idx) => {
+              const selected = chg.change_id === activeChange.change_id;
+              const confirmed = Boolean(confirmedChangeIds[chg.change_id]);
+              return (
+                <button
+                  key={`mob_${chg.change_id}`}
+                  type="button"
+                  onClick={() => onSelectChangeId(chg.change_id)}
+                  aria-current={selected ? "true" : undefined}
+                  className={`athar-card snap-start shrink-0 w-[212px] min-h-[44px] border-t-2 p-2.5 text-start transition cursor-pointer ${
+                    selected
+                      ? "border-[var(--color-gold)] border-t-[var(--color-gold)] bg-[var(--bg-elevated)]"
+                      : "border-t-transparent"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <ChangeChip type={chg.change_type} lang={lang} />
+                    <span className="font-mono-code text-[10px] text-[var(--text-muted)]">
+                      #{formatDigits(idx + 1, numerals)}
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate text-[11px] text-[var(--text-primary)]" dir="auto">
+                    {confirmed ? `✓ ${t.comparison.confirmedMatch} · ` : ""}
+                    {lang === "ar" ? chg.explanation_ar : chg.explanation_en}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* DESKTOP Change Selector List */}
+          <div className="hidden space-y-2.5 lg:block lg:col-span-4">
             {pairChanges.map((chg) => {
               const selected = chg.change_id === activeChange.change_id;
               const confirmed = Boolean(confirmedChangeIds[chg.change_id]);
@@ -461,51 +508,57 @@ export function DiffSlider({
           </div>
 
           {/* Active Comparison Workbench */}
-          <div className="athar-card relative overflow-hidden p-5 sm:p-6 lg:col-span-8">
+          <div className="athar-card relative overflow-hidden p-3 sm:p-6 lg:col-span-8">
             <SaduBackdrop />
             <SaduEdgeTrim />
-            <div className="relative z-10 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-sand)] pb-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <ChangeChip type={activeChange.change_type} lang={lang} />
-                <ConfidenceBadge
-                  score={activeChange.evidence_quality.computed_score}
-                  status={activeChange.verification_status}
-                  quality={activeChange.evidence_quality}
-                  showChecks
-                  lang={lang}
-                  numerals={numerals}
-                />
+            <div className="relative z-10 space-y-2.5 sm:space-y-5">
+            <div className="space-y-2 border-b border-[var(--border-sand)] pb-2.5 sm:pb-4">
+              <div className="flex items-center justify-between gap-2 sm:gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                  <ChangeChip type={activeChange.change_type} lang={lang} />
+                  <ConfidenceBadge
+                    score={activeChange.evidence_quality.computed_score}
+                    status={activeChange.verification_status}
+                    quality={activeChange.evidence_quality}
+                    lang={lang}
+                    numerals={numerals}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleConfirm(activeChange.change_id)}
+                  aria-pressed={Boolean(confirmedChangeIds[activeChange.change_id])}
+                  className={`inline-flex shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[12px] border px-3 sm:px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+                    confirmedChangeIds[activeChange.change_id]
+                      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
+                      : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--color-primary)]"
+                  }`}
+                >
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {confirmedChangeIds[activeChange.change_id]
+                      ? t.comparison.confirmedMatch
+                      : t.comparison.confirmMatch}
+                  </span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onToggleConfirm(activeChange.change_id)}
-                aria-pressed={Boolean(confirmedChangeIds[activeChange.change_id])}
-                className={`inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[12px] border px-4 py-2 text-xs font-semibold transition cursor-pointer ${
-                  confirmedChangeIds[activeChange.change_id]
-                    ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-                    : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--color-primary)]"
-                }`}
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {confirmedChangeIds[activeChange.change_id]
-                    ? t.comparison.confirmedMatch
-                    : t.comparison.confirmMatch}
-                </span>
-              </button>
+              <VerificationGateStrip
+                quality={activeChange.evidence_quality}
+                lang={lang}
+              />
             </div>
 
-            <p className="text-sm font-medium text-[var(--text-primary)]" dir="auto">
+            <p className="line-clamp-2 sm:line-clamp-none text-xs sm:text-sm font-medium text-[var(--text-primary)]" dir="auto">
               {lang === "ar" ? activeChange.explanation_ar : activeChange.explanation_en}
             </p>
 
             {/* SIDE-BY-SIDE OR DRAGGABLE SPLIT-PANE SLIDER (never slices words mid-character) */}
             {viewMode === "side" ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div className="min-w-0 rounded-[12px] border border-[var(--border-sand)] border-t-2 border-t-[var(--color-alert)] bg-[var(--bg-elevated)] p-4">
-                  <div className="mb-3 flex items-center justify-between border-b border-[var(--border-sand)] pb-2 text-xs">
+              <div className="grid grid-cols-1 gap-2.5 sm:gap-4 md:grid-cols-2">
+                <div className="min-w-0 rounded-[12px] border border-[var(--border-sand)] border-t-2 border-t-[var(--color-alert)] bg-[var(--bg-elevated)] p-3 sm:p-4">
+                  <div className="mb-2 sm:mb-3 flex items-center justify-between border-b border-[var(--border-sand)] pb-1.5 sm:pb-2 text-xs">
                     <span className="font-semibold uppercase tracking-wider text-[var(--color-alert)]">
                       {t.comparison.beforeLabel}
                     </span>

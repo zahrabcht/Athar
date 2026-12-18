@@ -905,27 +905,17 @@ export function AtharApp({
               />
             </div>
           ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigateScreen("results")}
-                  className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
-                  <span>{t.nav.results}</span>
-                </button>
-              </div>
-
-              <DiffSlider
-                investigation={activeInvestigation}
-                lang={lang}
-                calendar={calendar}
-                numerals={numerals}
-                selectedSnapAId={selectedSnapAId}
-                selectedSnapBId={selectedSnapBId}
-                selectedChangeId={selectedChangeId}
-                confirmedChangeIds={confirmedChangeIds}
+            <DiffSlider
+              investigation={activeInvestigation}
+              lang={lang}
+              calendar={calendar}
+              numerals={numerals}
+              selectedSnapAId={selectedSnapAId}
+              selectedSnapBId={selectedSnapBId}
+              selectedChangeId={selectedChangeId}
+              confirmedChangeIds={confirmedChangeIds}
+              onBack={() => navigateScreen("results")}
+              backLabel={t.nav.results}
                 onSelectChangeId={(chgId) => {
                   setSelectedChangeId(chgId);
                   if (activeInvestigation) {
@@ -961,7 +951,6 @@ export function AtharApp({
                 }}
                 onToggleConfirm={handleToggleConfirm}
               />
-            </div>
           )}
         </main>
 

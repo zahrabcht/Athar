@@ -1018,8 +1018,144 @@ export function WeaveTimeline({
         </div>
       </div>
 
-      {/* MOBILE: Vertical Woven SVG Timeline */}
+      {/* MOBILE: Compact Mini-Weave Overview + Vertical Woven SVG Timeline */}
       <div className="space-y-3 md:hidden">
+        {visibleOrdered.length >= 2 && (
+          <div className="rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)]/65 px-3 py-2">
+            <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)]">
+              <span>{t.results.miniWeaveLabel}</span>
+              <span className="font-mono-code text-[10px]">
+                {formatDigits(visibleOrdered.length, numerals)} ·{" "}
+                <span className="text-[var(--color-alert)] font-semibold">
+                  {formatDigits(transitions.filter((tr) => tr.hasChange).length, numerals)} {t.results.changedTag}
+                </span>
+              </span>
+            </div>
+
+            <div dir="ltr" className="overflow-x-auto">
+              <div
+                className="relative h-11"
+                style={{
+                  width: visibleOrdered.length <= 6 ? "100%" : `${visibleOrdered.length * 48}px`,
+                }}
+              >
+                <svg
+                  viewBox="0 0 320 44"
+                  preserveAspectRatio="none"
+                  className="h-11 w-full select-none"
+                  aria-hidden="true"
+                >
+                  {transitions.map((tr) => {
+                    const xA =
+                      (((isRtl ? visibleOrdered.length - 1 - tr.idx : tr.idx) + 0.5) /
+                        visibleOrdered.length) *
+                      320;
+                    const xB =
+                      (((isRtl ? visibleOrdered.length - 1 - (tr.idx + 1) : tr.idx + 1) + 0.5) /
+                        visibleOrdered.length) *
+                      320;
+                    const dirSign = xB >= xA ? 1 : -1;
+                    const cp = Math.abs(xB - xA) * 0.28 * dirSign;
+                    return (
+                      <g key={`mini_${tr.idx}`}>
+                        <path
+                          d={`M ${xA} 22 C ${xA + cp} 11, ${xB - cp} 33, ${xB} 22`}
+                          fill="none"
+                          stroke={tr.hasChange ? "var(--color-alert-stroke)" : "var(--color-primary)"}
+                          strokeWidth={tr.hasChange ? "2.6" : "2"}
+                          strokeLinecap="round"
+                        />
+                        <path
+                          d={`M ${xA} 22 C ${xA + cp} 33, ${xB - cp} 11, ${xB} 22`}
+                          fill="none"
+                          stroke="var(--color-gold)"
+                          strokeOpacity={tr.hasChange ? "0.7" : "0.28"}
+                          strokeWidth="1.1"
+                          strokeLinecap="round"
+                        />
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                {/* Midpoint terracotta/green diamond markers along the mini-weave strip */}
+                {transitions.map((tr) => {
+                  const visA = isRtl ? visibleOrdered.length - 1 - tr.idx : tr.idx;
+                  const visB = isRtl ? visibleOrdered.length - 1 - (tr.idx + 1) : tr.idx + 1;
+                  const midPct = (((visA + visB) / 2 + 0.5) / visibleOrdered.length) * 100;
+                  return (
+                    <span
+                      key={`mini_knot_${tr.idx}`}
+                      aria-hidden="true"
+                      style={{
+                        left: `${midPct}%`,
+                        top: "22px",
+                        backgroundColor: tr.hasChange ? "#9E3E28" : "var(--bg-surface)",
+                        borderColor: tr.hasChange ? "var(--color-gold)" : "var(--color-primary)",
+                      }}
+                      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex h-3 w-3 rotate-45 items-center justify-center border"
+                    >
+                      {tr.hasChange && (
+                        <span className="-rotate-45 font-mono-code text-[7px] font-bold leading-none text-white">
+                          {formatDigits(tr.changes.length, numerals)}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+
+                {visibleOrdered.map((snap, i) => {
+                  const visualIdx = isRtl ? visibleOrdered.length - 1 - i : i;
+                  const pct = ((visualIdx + 0.5) / visibleOrdered.length) * 100;
+                  const incomingShift = i > 0 && transitions[i - 1]?.hasChange;
+                  const active = i === activeNodeIdx;
+                  const miniLabel = `${formatAtharDate(snap.capture_iso, lang, calendar, numerals)} · ${getSnapshotSource(snap)}`;
+                  return (
+                    <button
+                      key={`mini_btn_${snap.snapshot_id}`}
+                      type="button"
+                      onClick={() => jumpToNode(i, true)}
+                      aria-label={miniLabel}
+                      title={miniLabel}
+                      style={{ left: `${pct}%`, top: "0px" }}
+                      className="absolute -translate-x-1/2 flex h-11 min-w-[44px] items-center justify-center bg-transparent cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 bg-[var(--bg-surface)] transition-transform ${
+                          active
+                            ? "scale-125 ring-2 ring-[var(--color-gold)]"
+                            : ""
+                        }`}
+                        style={{
+                          borderColor:
+                            i === 0
+                              ? "var(--color-gold)"
+                              : incomingShift
+                                ? "var(--color-alert-stroke)"
+                                : "var(--color-primary)",
+                        }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{
+                            backgroundColor:
+                              i === 0
+                                ? "var(--color-gold)"
+                                : incomingShift
+                                  ? "var(--color-alert-stroke)"
+                                  : "var(--color-primary)",
+                          }}
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
         {mobileVisibleOrdered.map((snap, i) => {
           const incoming = transitions[i - 1];
           const isSelected =

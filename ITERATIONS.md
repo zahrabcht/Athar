@@ -356,6 +356,42 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
   4. `Arabic Comparison` shows `2016/2017/2023/2026` dates and mixed-script English article titles verbatim inside right-aligned Arabic cards (`comparison_1440_ar_dark.png`), and `6/6` check count digits when toggled back to Western vs Arabic-Indic can sit tighter beside `%`.
   5. Client `handleSelectSaved` relies on cached/loaded `/api/investigations/:id` if SSR wasn't hit (`timespan` mobile transition `Results` still shows `CLS 0.084` / `Perf 91`), and reviewer match confirmations persist per-browser (`localStorage`) rather than backend SQLite sync across devices.
 
+---
+
+## Iteration 7 — Final Polish: Comparison Header Pinning, Compact Mobile Diff & Mobile Mini-Weave Overview
+
+- **Timestamp / Release Goal:** Tagged pre-iteration commit `v2-iter6` (`f221e96`), applied 3 final judge fixes, verified on production build, tagged `v2-demo-ready`, and stopped after Iteration 7 per instructions.
+- **Target Issues (3):**
+  1. **Comparison header action pinning (Desktop EN/AR):** Keep `"Confirm this match"` / `"أؤكد هذه المطابقة"` pinned to the primary top-end action slot; let the 6 verification gate chips wrap below the headline/primary confidence pill instead.
+  2. **Mobile Comparison above-the-fold diff (`390×844`):** Collapse the 8 vertical change selectors on `< lg` into a horizontal scroller and merge the back action into the `<h2>` bar so Before/After quoted wording appears inside the first `390×844` viewport.
+  3. **Mobile Results mini-weave overview (`390×844`):** Add a compact horizontal mini-timeline SVG strip above the vertical version cards on mobile (`md:hidden`).
+- **Changes Implemented:**
+  - `frontend/src/i18n/en.json` & `frontend/src/i18n/ar.json`: Added `results.miniWeaveLabel` (`"Full weave overview"` / `"نظرة شاملة على خيوط التتبّع"`).
+  - `frontend/src/components/ConfidenceBadge.tsx`: Added `stackChecks`, `whitespace-nowrap` on the primary confidence badge, and exported `<VerificationGateStrip quality lang />` using full-width flex wrapping (`flex flex-wrap items-center gap-1`) instead of `overflow-x-auto` (fixing an intermediate `axe-core` `scrollable-region-focusable` violation on `<ul>`).
+  - `frontend/src/components/DiffSlider.tsx` & `frontend/src/components/AtharApp.tsx`: Passed `onBack={() => navigateScreen("results")}` and `backLabel={t.nav.results}` into `<DiffSlider />`, merged `← Trace` into the `<h2>` heading row, placed `[ChangeChip + ConfidenceBadge (primary pill)]` start-aligned and `<button>Confirm this match / أؤكد هذه المطابقة</button>` pinned (`shrink-0 whitespace-nowrap`) end-aligned on Row 1 with `<VerificationGateStrip />` spanning Row 2 underneath, added a `< lg` horizontal snap change-selector strip (`flex items-stretch gap-2 overflow-x-auto pb-1 snap-x lg:hidden`, `w-[212px] min-h-[44px]`) keeping `hidden lg:block lg:col-span-4` on desktop, and tightened mobile spacing (`space-y-2.5 sm:space-y-5`, `p-2.5 sm:p-4`, `line-clamp-2 sm:line-clamp-none`, Before/After `p-3 sm:p-4`).
+  - `frontend/src/components/WeaveTimeline.tsx`: Added mobile (`md:hidden`) compact `Full weave overview` / `نظرة شاملة على خيوط التتبّع` horizontal mini-weave SVG strip (`h-11`, `viewBox="0 0 320 44"`) showing the origin gold ring, terracotta `#8` shift diamond, continuity green diamond, and interactive `>= 44×44px` node buttons (`jumpToNode(i, true)`) above `mobileVisibleOrdered`.
+- **Test & Audit Results (Production `npm run build && npm run start`):**
+  - TypeScript & Build: `npx tsc --noEmit; npm run build` exited `0` (`/` first load JS `187 kB`, route `69.1 kB`, `0` warnings/errors).
+  - 24-State Browser & Axe Audit (`screens/iter-7/`, `reports/iter-7/`): `screenshotCount: 24`, `totalAxeViolations: 0`, `consoleErrors: []`, `consoleWarningsCount: 0`, `pageErrors: []`, `failedRequests: []`, `maxOverflowXMobile: 0`, `maxSub44Mobile: 0`.
+  - Lighthouse Navigation Mode (`reports/iter-7/`):
+    - Desktop: Home EN / AR reload `Perf 100 / 100`, `A11y 100`, `LCP 0.2 s`, `TBT 0 ms`, `CLS 0.001 / 0.004`; Results (`?id=inv_20261218_133302_106346&screen=results`) `Perf 100`, `A11y 100`, `BP 100`, `SEO 100`, `LCP 0.3 s`, `TBT 0 ms`, `CLS 0.001`; Comparison EN / AR reload `Perf 100 / 100`, `A11y 100`, `LCP 0.3 s`, `TBT 0 ms`, `CLS 0.001 / 0.006`.
+    - Mobile: Home EN / AR reload `Perf 100 / 99`, `A11y 100`, `LCP 0.9 s / 0.8 s`, `CLS 0.030 / 0.055`; Results `Perf 100`, `A11y 100`, `LCP 1.2 s`, `TBT 80 ms`, `CLS 0.001`; Comparison EN / AR reload `Perf 100 / 100`, `A11y 100`, `LCP 1.2 s`, `TBT 60 / 50 ms`, `CLS 0.001 / 0.005` (synthetic mid-flow transition `timespan` scored `Perf 76`).
+  - Interactive & Regression Checks (`ITER_NUM=7`): `urlRoutingOk: true`, `mainOutline.outlineStyle: "none"`, `tabOutline.outlineStyle: "solid" / "2px"`, `afterReload: { text: "Confirmed by reviewer", pressed: "true" }`, `backForwardOk: true`, `demoSsrOk: true`, `npm run test:regression`: `PASS: All frontend adversarial regression assertions passed.`
+- **Scores (Before → After, Average `9.36 → 9.52`):**
+  1. Saudi identity: `9.3 → 9.4` (`+0.1`; miniature Sadu diamond-and-thread mobile overview strip echoes desktop loom on [results_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/results_390_en_light.png))
+  2. Signature interaction (`WeaveTimeline`): `9.3 → 9.6` (`+0.3`; interactive `>= 44×44px` horizontal mini-weave overview strip added above Version `#1` on mobile [results_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/results_390_en_light.png))
+  3. Arabic / RTL correctness: `9.5 → 9.5` (`±0.0`; pinned `"أؤكد هذه المطابقة"`, full RTL mobile diff framing, and `الأحرف 0–17` verified in [comparison_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/comparison_1440_ar_dark.png) & [comparison_390_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/comparison_390_ar_dark.png))
+  4. Trust UX: `9.5 → 9.6` (`+0.1`; `"Confirm this match"` / `"أؤكد هذه المطابقة"` stays pinned to top-end primary slot beside headline and primary confidence pill with verification gate strip directly beneath in [comparison_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/comparison_1440_en_light.png))
+  5. Clarity: `9.2 → 9.6` (`+0.4`; fixed #1 Confirm wrapping on desktop [comparison_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/comparison_1440_en_light.png) & [comparison_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/comparison_1440_ar_dark.png) and #2 mobile off-fold diff — `EARLIER SNAPSHOT / النسخة الأقدم` and `Saudi Vision 2030` removed quote appear inside `390×844` in [comparison_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/comparison_390_en_light.png) & [comparison_390_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/iter-7/comparison_390_ar_dark.png))
+  6. Motion polish: `8.8 → 8.9` (`+0.1`; horizontal snap strip + `CLS 0.001–0.006` on direct Results & Comparison navigation routes)
+  7. Accessibility: `9.3 → 9.4` (`+0.1`; resolved `scrollable-region-focusable`, `0` `axe-core` violations across 24 states, `100/100` Lighthouse A11y, `maxSub44Mobile: 0`)
+  8. Mobile (`360px`/`390px`): `9.2 → 9.7` (`+0.5`; both `Mobile Results` mini-weave overview and `Mobile Comparison` Before/After quoted wording appear within the first `390×844` viewport; `overflowX: 0`, `Perf 100`, `LCP 1.2 s`)
+  9. Performance — Production: `9.9 → 9.9` (`±0.0`; all direct Desktop & Mobile Results/Comparison routes `Perf 100`, Home EN/AR `100/100` desktop & `100/99` mobile; synthetic mid-flow `timespan` `Perf 76` retains `9.9`)
+  10. Robustness: `9.6 → 9.6` (`±0.0`; URL routing, back/forward history, persisted match approval reload, and `npm run test:regression` pass)
+- **What Failed / Reverted:** Intermediate `overflow-x-auto` on `<VerificationGateStrip />` `<ul>` triggered an `axe-core` `scrollable-region-focusable` violation; replaced immediately with wrapping `flex flex-wrap items-center gap-1` and re-verified `0` violations across all 24 states.
+- **Stop Rule:** Iteration 7 complete; stopped cleanly and tagged `v2-demo-ready` per final user instruction.
+
+
 
 
 

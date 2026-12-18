@@ -76,6 +76,7 @@
     "filterAllVersions": "All versions",
     "filterChangedOnly": "Changed only",
     "showAllVersions": "Show all",
+    "miniWeaveLabel": "Full weave overview",
     "replayWeave": "Replay weave",
     "followFootprints": "Follow the footprints",
     "exitFootprints": "Hide guide",
