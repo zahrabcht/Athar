@@ -40,7 +40,7 @@ export function ConfidenceBadge({
         <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       )}
       <span>{isVerified ? t.trust.verified : t.trust.needsHumanCheck}</span>
-      <span className="font-mono-code opacity-85">{pct}</span>
+      <span className="font-mono-code">{pct}</span>
     </span>
   );
 }

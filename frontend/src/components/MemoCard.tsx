@@ -129,13 +129,27 @@ function buildPrintableMemoHtml(investigation: InvestigationResult, lang: UILang
 </html>`;
 }
 
+function renderBidiSafe(text: string) {
+  // Isolate embedded ASCII time/code parentheticals like (12:55 UTC) so RTL sentence periods never jump left
+  const parts = text.split(/(\([A-Za-z0-9:.\s/-]+\))/g);
+  return parts.map((part, idx) =>
+    /^\([A-Za-z0-9:.\s/-]+\)$/.test(part) ? (
+      <bdi key={idx} dir="ltr">
+        {part}
+      </bdi>
+    ) : (
+      <span key={idx}>{part}</span>
+    )
+  );
+}
+
 /**
  * Shareable editorial summary card: Origin · Timeline · What changed · Why it matters · Limits + Copy & Export (Markdown & PDF).
  */
 export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
   const t = dictionaries[lang];
   const [copied, setCopied] = useState(false);
-  const [showContext, setShowContext] = useState(true);
+  const [showContext, setShowContext] = useState(false);
 
   const memo = investigation.memo;
   if (!memo) return null;
@@ -280,7 +294,7 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
             <span>{t.memo.origin}</span>
           </div>
           <p className="text-sm leading-[1.8] text-[var(--text-primary)]" dir="auto">
-            {originText}
+            {renderBidiSafe(originText)}
           </p>
           <p className="mt-2.5 text-[11px] text-[var(--text-secondary)]">
             {t.memo.originCaveat}
@@ -293,7 +307,7 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
             <span>{t.memo.whatChanged}</span>
           </div>
           <p className="text-sm leading-[1.8] text-[var(--text-primary)]" dir="auto">
-            {changedText}
+            {renderBidiSafe(changedText)}
           </p>
         </div>
 
@@ -303,19 +317,19 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
             <span>{t.memo.limits}</span>
           </div>
           <p className="text-sm leading-[1.8] text-[var(--text-primary)]" dir="auto">
-            {limitsText}
+            {renderBidiSafe(limitsText)}
           </p>
         </div>
       </div>
 
       {/* Editorial Context: Timeline & Why It Matters */}
       {(timelineText || whyMattersText) && (
-        <div className="mt-5 border-t border-[var(--border-sand)] pt-3.5">
+        <div className="mt-4 border-t border-[var(--border-sand)] pt-2">
           <button
             type="button"
             onClick={() => setShowContext((v) => !v)}
             aria-expanded={showContext}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             {showContext ? (
               <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -326,14 +340,14 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
           </button>
 
           {showContext && (
-            <div className="mt-3 grid grid-cols-1 gap-4 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)]/75 p-4 md:grid-cols-2">
+            <div className="mt-2.5 grid grid-cols-1 gap-4 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-subtle)]/75 p-4 md:grid-cols-2">
               {timelineText && (
                 <div>
                   <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--color-gold-text)]">
                     {t.memo.timeline}
                   </div>
                   <p className="text-xs leading-[1.8] text-[var(--text-primary)]" dir="auto">
-                    {timelineText}
+                    {renderBidiSafe(timelineText)}
                   </p>
                 </div>
               )}
@@ -343,7 +357,7 @@ export function MemoCard({ investigation, lang, numerals }: MemoCardProps) {
                     {t.memo.whyItMatters}
                   </div>
                   <p className="text-xs leading-[1.8] text-[var(--text-primary)]" dir="auto">
-                    {whyMattersText}
+                    {renderBidiSafe(whyMattersText)}
                   </p>
                 </div>
               )}

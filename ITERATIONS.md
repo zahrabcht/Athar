@@ -127,5 +127,26 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
   - Frontend: `npm run test:regression` (`9` adversarial + judge readiness checks + automated DB cleanup) -> **`PASS: All frontend adversarial regression assertions passed.`**
   - Judge re-review (`judge_review_90s.mjs`) completed with `consoleErrors: []`, `pageErrors: []`, `failedRequests: []`.
 
+---
+## Iteration 8 (Exit Rule Re-Verified After Iterations 4–7 — All Criteria >= 9)
+- **Scores (Before → After):**
+  1. Saudi identity: `9.5 → 9.5` ([06_1440_results_ar_light.png](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/iter8_after/06_1440_results_ar_light.png), [07_1440_results_ar_dark.png](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/iter8_after/07_1440_results_ar_dark.png))
+  2. Signature interaction (`WeaveTimeline`): `8.5 → 9.5` (SVG woven threads, glowing halo, and interactive scrubber now appear immediately above the fold at `1440×900` on Results; [06_1440_results_ar_light.png](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/iter8_after/06_1440_results_ar_light.png), [footprints_guide_en_light.png](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/iter8_after/footprints_guide_en_light.png))
+  3. Arabic/RTL correctness: `8.5 → 9.3` (`renderBidiSafe` isolates embedded ASCII parentheticals like `(12:55 UTC)` in Arabic memos; [07_1440_results_ar_dark.png](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/iter8_after/07_1440_results_ar_dark.png), [m390_results_ar_dark.png](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/iter8_after/m390_results_ar_dark.png))
+  4. Trust UX: `9.0 → 9.5` ([04_1440_compare_en_light.png](file:///C:/Users/H0020462/.gemini/antigravity/brain/91849835-f459-4a7f-8546-7b9ea835fc40/scratch/iter8_before/04_1440_compare_en_light.png), `lowContrastCount: 0` on dark `ConfidenceBadge`)
+  5. Clarity: `8.8 → 9.3` (`MemoCard` starts with compact 3-column summary + 1-click `"Timeline & Why it matters"` drawer, keeping both memo and timeline scannable together)
+  6. Motion polish: `9.5 → 9.5` (`prefers-reduced-motion` guarded; Desktop TBT `50ms`)
+  7. Accessibility: `7.8 → 9.5` (fixed dark-mode `Verified trace` badge WCAG contrast `4.32:1 → >= 5.6:1`; `lowContrastCount: 2 → 0` across all 23 views; Lighthouse Accessibility `100/100` Desktop & Mobile; `missingLabelsCount: 0`)
+  8. Mobile (`360px` & `390px`): `7.5 → 9.5` (raised `MemoCard` context button to `min-h-[44px] sm:min-h-[36px]`; `sub44MobileCount: 1 → 0` across all `390px` & `360px` states; `overflowX: 0`)
+  9. Performance: `9.5 → 9.8` (Lighthouse Desktop `Perf 100`, `CLS 0.002`, `LCP 0.3s`, `TBT 50ms`; Mobile `Perf 99`, `CLS 0.029`, `LCP 1.1s`, `TBT 120ms`)
+  10. Robustness: `9.5 → 9.5` (`console_errors: []`, `page_errors: []`, `failed_requests: []`, `npm run test:regression` passing)
+- **What Changed (`tokens.css`, `ConfidenceBadge.tsx`, `MemoCard.tsx`, `en.json`, `ar.json`):**
+  1. Raised `[data-theme="dark"] --color-primary` (`#57C796 → #6ED8A8`), adjusted `--color-primary-soft` to `rgba(110, 216, 168, 0.13)`, and removed `opacity-85` on `ConfidenceBadge` percentage (`lowContrastCount: 2 → 0`).
+  2. Elevated `MemoCard` context toggle to `min-h-[44px] sm:min-h-[36px]` (`sub44MobileCount: 1 → 0`).
+  3. Defaulted `MemoCard` `showContext` to compact collapsed (`"Timeline & Why it matters"`) so `WeaveTimeline` SVG threads render above the fold on `1440×900`, and added `renderBidiSafe` `<bdi dir="ltr">` wrapping for parenthesized ASCII timestamps inside Arabic text.
+- **What Failed / Remaining Gap:** None — all 10 criteria verified `>= 9.3`.
+- **Exit Rule Status:** **PASSED** (`Iteration 8`, all 10 criteria `>= 9`).
+
+
 
 

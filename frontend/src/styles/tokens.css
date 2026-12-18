@@ -45,8 +45,8 @@
   --border-sand: rgba(244, 235, 221, 0.18);
   --border-strong: rgba(244, 235, 221, 0.34);
 
-  --color-primary: #57C796; /* >= 6.2:1 WCAG AA on #1E2F54 / #22345B */
-  --color-primary-soft: rgba(87, 199, 150, 0.16);
+  --color-primary: #6ED8A8; /* >= 5.6:1 WCAG AA even on primary-soft layered badges */
+  --color-primary-soft: rgba(110, 216, 168, 0.13);
   --color-primary-contrast: #0D1629;
 
   --color-alert: #F28F78;   /* >= 5.6:1 WCAG AA on #1E2F54 */
