@@ -147,6 +147,29 @@ Following the strict loop in [QUALITY.md](QUALITY.md):
 - **What Failed / Remaining Gap:** None — all 10 criteria verified `>= 9.3`.
 - **Exit Rule Status:** **PASSED** (`Iteration 8`, all 10 criteria `>= 9`).
 
+---
+## Iteration 0 (Harsh Judge Baseline — `v0-baseline` / `improve-loop`)
+- **Pre-Flight Check & Production Lighthouse Baseline (`npm run build && npm run start`):**
+  - Branch: `improve-loop` branched from tagged `v0-baseline` (`04f3118`, before pre-flight artifacts).
+  - Baseline artifacts: `24` captures in [screens/baseline](file:///c:/Users/H0020462/Documents/test/screens/baseline); `axe-core` & Lighthouse production reports in [reports/baseline](file:///c:/Users/H0020462/Documents/test/reports/baseline).
+  - Production Lighthouse: Home Desktop (`navigation`) **Perf 100 / CLS 0.001 / LCP 0.3s** (`EN` fresh), **Perf 82 / CLS 0.392** (`AR` reload hydration flip); Home Mobile (`navigation`) **Perf 100 / CLS 0.030 / LCP 1.1s** (`EN` fresh), **Perf 82 / CLS 0.372** (`AR` reload); Open Results (`timespan`/`snapshot`) Desktop **Perf 100 / CLS 0.035 / A11y 100**, Mobile **Perf 97 / CLS 0.084 / A11y 100**; Open Comparison (`timespan`/`snapshot`) Desktop **Perf 100 / CLS 0 / A11y 100**, Mobile **Perf 100 / CLS 0 / A11y 100**. *(Client-only `Results` and `Comparison` lack dedicated routes/URL params on `v0-baseline`, so standalone `navigation` mode hits `Home`.)*
+- **Harsh Baseline Scores (Average: `6.75 / 10` — 2 Judge Weaknesses per Criterion):**
+  1. **Saudi identity (`7.0/10`):** (a) Sadu/Najdi weave backdrop vanishes outside `Home`, leaving `Results` & `Comparison` looking like conventional rounded SaaS cards ([results_1440_en_dark.png](file:///c:/Users/H0020462/Documents/test/screens/baseline/results_1440_en_dark.png), [comparison_1440_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/baseline/comparison_1440_en_light.png)); (b) global `:focus-visible` paints a 2px vertical border along the left/right viewport edges of `<main>` on navigation.
+  2. **Signature interaction (`WeaveTimeline`, `6.5/10`):** (a) `MemoCard` pushes the woven SVG threads and version cards to the cut-off bottom edge on `1440×900` Desktop and completely below the fold on `390×844` Mobile ([results_390_en_dark.png](file:///c:/Users/H0020462/Documents/test/screens/baseline/results_390_en_dark.png)); (b) initial timeline load renders an unexplained radial glow halo between `#2` & `#3` and green continuity diamonds (`0` edits) before user interaction ([results_1440_ar_dark.png](file:///c:/Users/H0020462/Documents/test/screens/baseline/results_1440_ar_dark.png)).
+  3. **Arabic / RTL correctness (`7.0/10`):** (a) post-hydration `localStorage` language sync flips `EN → AR` after first paint (`CLS 0.392` Desktop / `0.372` Mobile; [lighthouse-prod-desktop-home-ar-reload.json](file:///c:/Users/H0020462/Documents/test/reports/baseline/lighthouse-prod-desktop-home-ar-reload.json)); (b) ASCII leakage in Arabic views (`Saudi Vision 2030 (EN)`, `Markdown`, `WAYBACK + MEMENTO`) plus unmirrored `→` arrow in probe dates (`home_390_ar_dark.png`) and reversed `0–17` offset reading order in `Comparison` (`comparison_1440_ar_dark.png`).
+  4. **Trust UX (`7.0/10`):** (a) `"Confirm this match"` reviewer decisions live in volatile React state only and vanish on reload; (b) `"100%"` `ConfidenceBadge` does not explain which of the 6 verification checks passed inline.
+  5. **Clarity (`6.5/10`):** (a) `Comparison` renders no `<h2>` section heading (`activeHeading: ""`); (b) stacking all `8` change cards above the diff workbench on `390px` Mobile hides the actual Before/After wording ~1,000px down ([comparison_390_en_light.png](file:///c:/Users/H0020462/Documents/test/screens/baseline/comparison_390_en_light.png)).
+  6. **Motion polish (`7.0/10`):** (a) switching `Check` / `Trace` / `Compare` snaps abruptly while `WeaveTimeline` SVG stroke animations finish unseen below the fold; (b) focusing `<main>` flashes a viewport-height focus outline ring, and opening mobile `Results` incurs `CLS 0.084`.
+  7. **Accessibility (`5.5/10`):** (a) **`axe-core` flagged `nested-interactive` (`serious`, `3` nodes)** on Home where Saved Trace `<div role="button">` wraps Delete `<button>` ([axe-and-console-report.json](file:///c:/Users/H0020462/Documents/test/reports/baseline/axe-and-console-report.json)); (b) `Comparison` lacks an `<h2>` heading landmark, and unlayered `:focus-visible` overrides `<main>` `focus:outline-none`.
+  8. **Mobile `360px`/`390px` (`6.5/10`):** (a) `129px` sticky mobile header + stacked `MemoCard` fills `> 1.5` screens before showing `WeaveTimeline` ([results_390_ar_light.png](file:///c:/Users/H0020462/Documents/test/screens/baseline/results_390_ar_light.png)); (b) mobile `Comparison` buries diff wording beneath all selector cards ([comparison_390_ar_light.png](file:///c:/Users/H0020462/Documents/test/screens/baseline/comparison_390_ar_light.png)).
+  9. **Performance — Production (`7.5/10`):** (a) Arabic reload triggers post-hydration `<nav>`/`<main>` shift dropping Production Perf from `100` to **`82`** (`CLS 0.392` Desktop / `0.372` Mobile); (b) opening mobile `Results` causes `CLS 0.084` (`Perf 97`) and missing URL routes block direct `navigation` benchmarks on `Results`/`Comparison`.
+  10. **Robustness (`7.0/10`):** (a) zero URL/history persistence (`?id=...&screen=...`), so page refresh or browser Back loses active results/comparison state; (b) claim-text discovery still depends on optional search API keys with no local cached query lookup.
+- **Mandatory Iteration 1 Pre-Loop Targets (from `TESTS.md` Check 10):**
+  1. Resolve `axe-core` `nested-interactive` (`serious`) in `ClaimInput.tsx`.
+  2. Eliminate `localStorage` `EN → AR` hydration CLS flash (`0.392` → `0`) by setting `lang`/`dir`/`theme` synchronously before first paint (inline/cookie sync).
+  3. Add visible `<h2>` section heading on `Comparison` (`DiffSlider.tsx`).
+
+
 
 
 

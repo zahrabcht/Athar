@@ -1,0 +1,188 @@
+{
+  "desktop": {
+    "steps": [
+      {
+        "name": "Navigation report (localhost/)",
+        "gatherMode": "navigation",
+        "categories": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100,
+          "agentic-browsing": 100
+        },
+        "fcp": "0.3 s",
+        "lcp": "0.3 s",
+        "tbt": "0 ms",
+        "cls": "0.001",
+        "inp": null
+      },
+      {
+        "name": "Timespan report (localhost/)",
+        "gatherMode": "timespan",
+        "categories": {
+          "performance": 100,
+          "best-practices": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": "0 ms",
+        "cls": "0.035",
+        "inp": null
+      },
+      {
+        "name": "Snapshot report (localhost/)",
+        "gatherMode": "snapshot",
+        "categories": {
+          "performance": 0,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100,
+          "agentic-browsing": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": null,
+        "cls": null,
+        "inp": null
+      },
+      {
+        "name": "Timespan report (localhost/)",
+        "gatherMode": "timespan",
+        "categories": {
+          "performance": 100,
+          "best-practices": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": "0 ms",
+        "cls": "0",
+        "inp": null
+      },
+      {
+        "name": "Snapshot report (localhost/)",
+        "gatherMode": "snapshot",
+        "categories": {
+          "performance": 0,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100,
+          "agentic-browsing": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": null,
+        "cls": null,
+        "inp": null
+      }
+    ],
+    "homeArReload": {
+      "gatherMode": "navigation",
+      "categories": {
+        "performance": 82,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 63
+      },
+      "fcp": "0.3 s",
+      "lcp": "0.3 s",
+      "tbt": "0 ms",
+      "cls": "0.392",
+      "inp": null
+    }
+  },
+  "mobile": {
+    "steps": [
+      {
+        "name": "Navigation report (localhost/)",
+        "gatherMode": "navigation",
+        "categories": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100,
+          "agentic-browsing": 100
+        },
+        "fcp": "1.1 s",
+        "lcp": "1.1 s",
+        "tbt": "60 ms",
+        "cls": "0.03",
+        "inp": null
+      },
+      {
+        "name": "Timespan report (localhost/)",
+        "gatherMode": "timespan",
+        "categories": {
+          "performance": 97,
+          "best-practices": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": "30 ms",
+        "cls": "0.084",
+        "inp": null
+      },
+      {
+        "name": "Snapshot report (localhost/)",
+        "gatherMode": "snapshot",
+        "categories": {
+          "performance": 0,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100,
+          "agentic-browsing": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": null,
+        "cls": null,
+        "inp": null
+      },
+      {
+        "name": "Timespan report (localhost/)",
+        "gatherMode": "timespan",
+        "categories": {
+          "performance": 100,
+          "best-practices": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": "0 ms",
+        "cls": "0",
+        "inp": null
+      },
+      {
+        "name": "Snapshot report (localhost/)",
+        "gatherMode": "snapshot",
+        "categories": {
+          "performance": 0,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100,
+          "agentic-browsing": 100
+        },
+        "fcp": null,
+        "lcp": null,
+        "tbt": null,
+        "cls": null,
+        "inp": null
+      }
+    ],
+    "homeArReload": {
+      "gatherMode": "navigation",
+      "categories": {
+        "performance": 82,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 100,
+        "agentic-browsing": 64
+      },
+      "fcp": "1.1 s",
+      "lcp": "1.1 s",
+      "tbt": "40 ms",
+      "cls": "0.372",
+      "inp": null
+    }
+  }
+}

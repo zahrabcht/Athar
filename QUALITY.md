@@ -7,7 +7,7 @@
 6. Motion polish: 60fps, eased, reduced-motion respected
 7. Accessibility: WCAG AA contrast, keyboard path, screen-reader labels (AR+EN)
 8. Mobile: perfect at 360px and 390px, thumb-friendly
-9. Performance: Lighthouse perf >= 90, no layout shift
+9. Performance: Lighthouse perf >= 90, no layout shift (judged strictly on production build `npm run build && npm run start`; ignore `next dev` numbers and the dev `N` indicator in screenshots)
 10. Robustness: empty/error/no-earlier-version states, no console errors
 
 Exit rule: stop only when every criterion >= 9, or after 12 iterations.

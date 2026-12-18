@@ -23,3 +23,7 @@ npm-debug.log*
 # Evaluation artifacts / temp
 eval_reports/*.json
 !golden_set/*.json
+
+# Iteration screenshots & reports (keep baseline tracked, ignore loop iterations)
+screens/iter-*
+reports/iter-*

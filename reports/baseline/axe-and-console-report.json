@@ -1,0 +1,412 @@
+{
+  "screenshotCount": 24,
+  "consoleErrors": [],
+  "consoleWarnings": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "totalAxeViolations": 8,
+  "maxOverflowXMobile": 0,
+  "maxSub44Mobile": 0,
+  "states": [
+    {
+      "file": "home_390_en_light.png",
+      "screen": "home",
+      "viewport": "390",
+      "lang": "en",
+      "theme": "light",
+      "expectedScreen": "home",
+      "activeHeading": "Follow how a story changed, thread by thread.",
+      "dir": "ltr",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "home_390_en_dark.png",
+      "screen": "home",
+      "viewport": "390",
+      "lang": "en",
+      "theme": "dark",
+      "expectedScreen": "home",
+      "activeHeading": "Follow how a story changed, thread by thread.",
+      "dir": "ltr",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "home_390_ar_light.png",
+      "screen": "home",
+      "viewport": "390",
+      "lang": "ar",
+      "theme": "light",
+      "expectedScreen": "home",
+      "activeHeading": "تتبّع كيف تغيّر الخبر، خيطاً بعد خيط.",
+      "dir": "rtl",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "home_390_ar_dark.png",
+      "screen": "home",
+      "viewport": "390",
+      "lang": "ar",
+      "theme": "dark",
+      "expectedScreen": "home",
+      "activeHeading": "تتبّع كيف تغيّر الخبر، خيطاً بعد خيط.",
+      "dir": "rtl",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "results_390_en_light.png",
+      "screen": "results",
+      "viewport": "390",
+      "lang": "en",
+      "theme": "light",
+      "expectedScreen": "results",
+      "activeHeading": "Shareable Editor Memo",
+      "dir": "ltr",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "results_390_en_dark.png",
+      "screen": "results",
+      "viewport": "390",
+      "lang": "en",
+      "theme": "dark",
+      "expectedScreen": "results",
+      "activeHeading": "Shareable Editor Memo",
+      "dir": "ltr",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "results_390_ar_light.png",
+      "screen": "results",
+      "viewport": "390",
+      "lang": "ar",
+      "theme": "light",
+      "expectedScreen": "results",
+      "activeHeading": "مذكرة المحرّر القابلة للمشاركة",
+      "dir": "rtl",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "results_390_ar_dark.png",
+      "screen": "results",
+      "viewport": "390",
+      "lang": "ar",
+      "theme": "dark",
+      "expectedScreen": "results",
+      "activeHeading": "مذكرة المحرّر القابلة للمشاركة",
+      "dir": "rtl",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_390_en_light.png",
+      "screen": "comparison",
+      "viewport": "390",
+      "lang": "en",
+      "theme": "light",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "ltr",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_390_en_dark.png",
+      "screen": "comparison",
+      "viewport": "390",
+      "lang": "en",
+      "theme": "dark",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "ltr",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_390_ar_light.png",
+      "screen": "comparison",
+      "viewport": "390",
+      "lang": "ar",
+      "theme": "light",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "rtl",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_390_ar_dark.png",
+      "screen": "comparison",
+      "viewport": "390",
+      "lang": "ar",
+      "theme": "dark",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "rtl",
+      "overflowX": 0,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "home_1440_en_light.png",
+      "screen": "home",
+      "viewport": "1440",
+      "lang": "en",
+      "theme": "light",
+      "expectedScreen": "home",
+      "activeHeading": "Follow how a story changed, thread by thread.",
+      "dir": "ltr",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "home_1440_en_dark.png",
+      "screen": "home",
+      "viewport": "1440",
+      "lang": "en",
+      "theme": "dark",
+      "expectedScreen": "home",
+      "activeHeading": "Follow how a story changed, thread by thread.",
+      "dir": "ltr",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "home_1440_ar_light.png",
+      "screen": "home",
+      "viewport": "1440",
+      "lang": "ar",
+      "theme": "light",
+      "expectedScreen": "home",
+      "activeHeading": "تتبّع كيف تغيّر الخبر، خيطاً بعد خيط.",
+      "dir": "rtl",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "home_1440_ar_dark.png",
+      "screen": "home",
+      "viewport": "1440",
+      "lang": "ar",
+      "theme": "dark",
+      "expectedScreen": "home",
+      "activeHeading": "تتبّع كيف تغيّر الخبر، خيطاً بعد خيط.",
+      "dir": "rtl",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": [
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "nodes": 3,
+          "help": "Interactive controls must not be nested",
+          "sampleTarget": ".border-s-\\[var\\(--color-gold\\)\\]"
+        }
+      ]
+    },
+    {
+      "file": "results_1440_en_light.png",
+      "screen": "results",
+      "viewport": "1440",
+      "lang": "en",
+      "theme": "light",
+      "expectedScreen": "results",
+      "activeHeading": "Shareable Editor Memo",
+      "dir": "ltr",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "results_1440_en_dark.png",
+      "screen": "results",
+      "viewport": "1440",
+      "lang": "en",
+      "theme": "dark",
+      "expectedScreen": "results",
+      "activeHeading": "Shareable Editor Memo",
+      "dir": "ltr",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "results_1440_ar_light.png",
+      "screen": "results",
+      "viewport": "1440",
+      "lang": "ar",
+      "theme": "light",
+      "expectedScreen": "results",
+      "activeHeading": "مذكرة المحرّر القابلة للمشاركة",
+      "dir": "rtl",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "results_1440_ar_dark.png",
+      "screen": "results",
+      "viewport": "1440",
+      "lang": "ar",
+      "theme": "dark",
+      "expectedScreen": "results",
+      "activeHeading": "مذكرة المحرّر القابلة للمشاركة",
+      "dir": "rtl",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_1440_en_light.png",
+      "screen": "comparison",
+      "viewport": "1440",
+      "lang": "en",
+      "theme": "light",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "ltr",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_1440_en_dark.png",
+      "screen": "comparison",
+      "viewport": "1440",
+      "lang": "en",
+      "theme": "dark",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "ltr",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_1440_ar_light.png",
+      "screen": "comparison",
+      "viewport": "1440",
+      "lang": "ar",
+      "theme": "light",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "rtl",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    },
+    {
+      "file": "comparison_1440_ar_dark.png",
+      "screen": "comparison",
+      "viewport": "1440",
+      "lang": "ar",
+      "theme": "dark",
+      "expectedScreen": "comparison",
+      "activeHeading": "",
+      "dir": "rtl",
+      "overflowX": -6,
+      "sub44Count": 0,
+      "sub44": [],
+      "axeViolations": []
+    }
+  ]
+}
