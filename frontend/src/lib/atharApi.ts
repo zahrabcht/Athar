@@ -6,14 +6,22 @@
  */
 
 import {
+  checkWatchNow,
+  createWatch,
   deleteInvestigationById,
   fetchDiagnostics,
   fetchInvestigationById,
   fetchInvestigations,
   fetchModelComparison,
   fetchOrRunEval,
+  fetchWatches,
+  fetchWatchNotifications,
+  fetchOfficialSources,
+  fetchShareCardMeta,
   probeArchiveAvailability,
   runInvestigation,
+  unwatchStory,
+  updateWatch,
 } from "./api";
 import {
   ArchiveAvailabilityProbe,
@@ -21,18 +29,29 @@ import {
   EvalReport,
   InvestigationResult,
   InvestigationSummary,
+  OfficialSourcesResponse,
+  ShareCardMeta,
+  SourceType,
   UILanguage,
+  WatchCheckReport,
+  WatchCreateParams,
+  WatchListResponse,
+  WatchNotificationRecord,
+  WatchRecord,
+  WatchUpdateParams,
 } from "./types";
 
 export interface InvestigateParams {
   input_text: string;
   ui_language: UILanguage;
+  source_type?: SourceType;
   max_snapshots?: number;
   candidate_urls?: string[];
 }
 
 export interface AtharApiClient {
   readonly isMock: boolean;
+  getOfficialSources(signal?: AbortSignal): Promise<OfficialSourcesResponse>;
   probeAvailability(url: string, signal?: AbortSignal): Promise<ArchiveAvailabilityProbe>;
   investigate(params: InvestigateParams, signal?: AbortSignal): Promise<InvestigationResult>;
   listInvestigations(signal?: AbortSignal): Promise<InvestigationSummary[]>;
@@ -52,10 +71,24 @@ export interface AtharApiClient {
   }>;
   getExportMarkdownUrl(id: string, lang: UILanguage): string;
   getExportPdfUrl(id: string, lang: UILanguage): string;
+  listWatches(signal?: AbortSignal): Promise<WatchListResponse>;
+  createWatch(params: WatchCreateParams): Promise<WatchRecord>;
+  updateWatch(watchId: string, params: WatchUpdateParams): Promise<WatchRecord>;
+  checkWatchNow(watchId: string): Promise<WatchCheckReport>;
+  unwatchStory(watchId: string): Promise<void>;
+  listWatchNotifications(watchId: string, signal?: AbortSignal): Promise<WatchNotificationRecord[]>;
+  getShareCardMeta(investigationId: string, lang: UILanguage, signal?: AbortSignal): Promise<ShareCardMeta>;
+  getShareCardPngUrl(
+    investigationId: string,
+    format: "card" | "og",
+    lang: UILanguage,
+    download?: boolean
+  ): string;
 }
 
 export const realAtharApi: AtharApiClient = {
   isMock: false,
+  getOfficialSources: fetchOfficialSources,
   probeAvailability: probeArchiveAvailability,
   investigate: runInvestigation,
   listInvestigations: fetchInvestigations,
@@ -68,6 +101,15 @@ export const realAtharApi: AtharApiClient = {
     `/api/investigations/${encodeURIComponent(id)}/export/markdown?lang=${lang}`,
   getExportPdfUrl: (id, lang) =>
     `/api/investigations/${encodeURIComponent(id)}/export/pdf?lang=${lang}`,
+  listWatches: fetchWatches,
+  createWatch,
+  updateWatch,
+  checkWatchNow,
+  unwatchStory,
+  listWatchNotifications: fetchWatchNotifications,
+  getShareCardMeta: fetchShareCardMeta,
+  getShareCardPngUrl: (id, format, lang, download = false) =>
+    `/api/investigations/${encodeURIComponent(id)}/share-card.png?format=${format}&lang=${lang}${download ? "&download=true" : ""}`,
 };
 
 /**
@@ -378,6 +420,15 @@ export function buildDemoInvestigation(lang: UILanguage): InvestigationResult {
 
 export const mockAtharApi: AtharApiClient = {
   isMock: true,
+  async getOfficialSources() {
+    return {
+      sources: [],
+      registry_path: "cases/official_sources.json",
+      exists: true,
+      count: 0,
+      warnings: [],
+    };
+  },
   async probeAvailability(url) {
     return {
       url,
@@ -424,6 +475,51 @@ export const mockAtharApi: AtharApiClient = {
     `/api/investigations/${encodeURIComponent(id)}/export/markdown?lang=${lang}`,
   getExportPdfUrl: (id, lang) =>
     `/api/investigations/${encodeURIComponent(id)}/export/pdf?lang=${lang}`,
+  async listWatches() {
+    return {
+      watches: [],
+      active_count: 0,
+      max_per_user: 25,
+      default_interval_minutes: 30,
+      scheduler_enabled: false,
+      email_provider_configured: false,
+      whatsapp_provider_configured: false,
+    };
+  },
+  async createWatch() {
+    throw new Error("Watchlist requires real backend API.");
+  },
+  async updateWatch() {
+    throw new Error("Watchlist requires real backend API.");
+  },
+  async checkWatchNow() {
+    throw new Error("Watchlist requires real backend API.");
+  },
+  async unwatchStory() {},
+  async listWatchNotifications() {
+    return [];
+  },
+  async getShareCardMeta(id, lang) {
+    return {
+      investigation_id: id,
+      lang,
+      version_history_label: lang === "ar" ? "سجل النسخ" : "Version history",
+      title: "DEMO / تجريبي",
+      source: "ATHAR",
+      changed_count: 1,
+      changed_label: lang === "ar" ? "تغيّر مرة واحدة" : "Changed 1 time",
+      date_range: "2024",
+      before_excerpt: "Before",
+      after_excerpt: "After",
+      share_url: `/?id=${encodeURIComponent(id)}&screen=results`,
+      card_url: `/api/investigations/${encodeURIComponent(id)}/share-card.png?format=card&lang=${lang}`,
+      og_url: `/api/investigations/${encodeURIComponent(id)}/share-card.png?format=og&lang=${lang}`,
+      alt_text: "ATHAR AI Version history card",
+      is_demo: true,
+    };
+  },
+  getShareCardPngUrl: (id, format, lang, download = false) =>
+    `/api/investigations/${encodeURIComponent(id)}/share-card.png?format=${format}&lang=${lang}${download ? "&download=true" : ""}`,
 };
 
 async function _compareModelsFallback(): Promise<never> {

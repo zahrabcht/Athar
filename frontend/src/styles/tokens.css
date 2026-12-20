@@ -19,7 +19,7 @@
   --color-primary-soft: rgba(15, 81, 50, 0.11);
   --color-primary-contrast: #FAF5EC;
 
-  --color-alert: #9E3E28; /* Darkened Najdi terracotta for >= 5.5:1 AA on #FAF5EC/#FFFDF8 */
+  --color-alert: #8F3520; /* Calibrated Najdi terracotta for >= 5.0:1 AA even on layered alert-soft/subtle sand */
   --color-alert-stroke: #B5533C;
   --color-alert-soft: rgba(181, 83, 60, 0.13);
 
@@ -49,9 +49,9 @@
   --color-primary-soft: rgba(110, 216, 168, 0.13);
   --color-primary-contrast: #0D1629;
 
-  --color-alert: #F28F78;   /* >= 5.6:1 WCAG AA on #1E2F54 */
+  --color-alert: #F69E89;   /* >= 5.2:1 WCAG AA even on layered alert-soft + #1E2F54 elevated dark cards */
   --color-alert-stroke: #E07A62;
-  --color-alert-soft: rgba(242, 143, 120, 0.18);
+  --color-alert-soft: rgba(246, 158, 137, 0.14);
 
   --color-gold: #DFBA63;
   --color-gold-text: #ECCD7F; /* >= 8.2:1 WCAG AA on #1E2F54 */

@@ -317,8 +317,20 @@ def deterministic_classify_fallback(
     elif kind == "numeric":
         ctype = "numeric_change"
         sig = "high"
-        en = f"A quantitative figure changed ({cand.numeric_details})."
-        ar = f"تغيّر رقم أو نسبة واردة في النص ({cand.numeric_details})."
+        if cand.location_kind in {"table", "headline_figure"}:
+            unit_part = f" ({cand.unit})" if cand.unit else ""
+            if cand.revision_label == "correction":
+                en = f"Official statistics figure corrected in {cand.location_kind.replace('_', ' ')}: {cand.numeric_details}{unit_part}."
+                ar = f"تصحيح رقم إحصائي رسمي ({'الجدول' if cand.location_kind == 'table' else 'المؤشر الرئيسي'}): {cand.numeric_details}{unit_part}."
+            elif cand.revision_label == "revision":
+                en = f"Official statistics figure revised in {cand.location_kind.replace('_', ' ')}: {cand.numeric_details}{unit_part}."
+                ar = f"مراجعة رقم إحصائي رسمي ({'الجدول' if cand.location_kind == 'table' else 'المؤشر الرئيسي'}): {cand.numeric_details}{unit_part}."
+            else:
+                en = f"Statistical figure changed in {cand.location_kind.replace('_', ' ')}: {cand.numeric_details}{unit_part} (no revision or correction label stated on page)."
+                ar = f"تغيّر رقم إحصائي ({'الجدول' if cand.location_kind == 'table' else 'المؤشر الرئيسي'}): {cand.numeric_details}{unit_part} (دون تصريح بعبارة مراجعة أو تصحيح في الصفحة)."
+        else:
+            en = f"A quantitative figure changed ({cand.numeric_details})."
+            ar = f"تغيّر رقم أو نسبة واردة في النص ({cand.numeric_details})."
     elif kind == "quote":
         ctype = "quote_altered"
         sig = "high"
@@ -453,6 +465,9 @@ async def classify_candidates_batch_with_groq(
             f"---\n"
             f"candidate_id: {cand.candidate_id}\n"
             f"deterministic_kind: {cand.deterministic_kind}\n"
+            f"location_kind: {cand.location_kind}\n"
+            f"unit: {cand.unit or 'unspecified'}\n"
+            f"explicit_page_label: {cand.revision_label}\n"
             f"field: {cand.before_field} -> {cand.after_field}\n"
             f"numeric_details: {cand.numeric_details or 'none'}\n"
             f"attribution_details: {cand.attribution_details or 'none'}\n"
@@ -470,7 +485,7 @@ async def classify_candidates_batch_with_groq(
         system_prompt=system_prompt,
         user_prompt="\n".join(blocks),
         temperature=0.0,
-        max_completion_tokens=3200,
+        max_completion_tokens=4096,
         allow_fallback=False,
     )
 

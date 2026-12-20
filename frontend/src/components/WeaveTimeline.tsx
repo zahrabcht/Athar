@@ -10,8 +10,10 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Share2,
 } from "lucide-react";
 import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
+import { ShareCardModal } from "@/components/ShareCardModal";
 import {
   CalendarSystem,
   dictionaries,
@@ -255,6 +257,7 @@ export function WeaveTimeline({
   const [onlyChanged, setOnlyChanged] = useState(false);
   const [showAllMobile, setShowAllMobile] = useState(false);
   const [weaveReplaySeq, setWeaveReplaySeq] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
 
   // Scrubber & "Follow the footprints" state (continuous drag mutates DOM refs directly for 60fps)
   const [activeNodeIdx, setActiveNodeIdx] = useState<number>(0);
@@ -525,9 +528,24 @@ export function WeaveTimeline({
       {/* Header + Controls */}
       <div className="mb-3.5 sm:mb-5 flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-            {t.results.timelineTitle}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+              {t.results.timelineTitle}
+            </h2>
+            {investigation.source_type === "official_statistics_page" && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-gold)] bg-[var(--color-gold-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
+                <span className="h-1.5 w-1.5 rotate-45 bg-[var(--color-primary)]" aria-hidden="true" />
+                <span>{t.officialStats.badgeLabel}</span>
+                {investigation.official_source?.authority && (
+                  <span className="text-[var(--text-secondary)]" dir="auto">
+                    · {lang === "ar"
+                      ? investigation.official_source.authority_ar || investigation.official_source.authority
+                      : investigation.official_source.authority}
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
           <p className="mt-1 max-w-3xl text-xs sm:text-sm text-[var(--text-secondary)]">
             {t.results.timelineSubtitle}
           </p>
@@ -609,6 +627,15 @@ export function WeaveTimeline({
               </button>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[10px] bg-[var(--color-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--color-primary-contrast)] hover:opacity-90 transition cursor-pointer"
+          >
+            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.share.button}</span>
+          </button>
         </div>
       </div>
 
@@ -1289,6 +1316,12 @@ export function WeaveTimeline({
         </div>
       )}
       </div>
+      <ShareCardModal
+        investigationId={investigation.investigation_id}
+        uiLang={lang}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
     </section>
   );
 }

@@ -8,10 +8,13 @@ import { DiffSlider } from "@/components/DiffSlider";
 import { DiagnosticsPanel, EvalPanel } from "@/components/EvalAndDiagnostics";
 import { LangSwitch } from "@/components/LangSwitch";
 import { MemoCard } from "@/components/MemoCard";
+import { NumericRevisionHighlights } from "@/components/NumericRevisionHighlights";
 import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { WeaveLoading } from "@/components/WeaveLoading";
 import { WeaveTimeline } from "@/components/WeaveTimeline";
+import { WatchListPanel } from "@/components/WatchListPanel";
+import { WatchStoryControl } from "@/components/WatchModal";
 import {
   CalendarSystem,
   dictionaries,
@@ -19,7 +22,7 @@ import {
   ThemeMode,
 } from "@/i18n";
 import { atharApi, buildDemoInvestigation } from "@/lib/atharApi";
-import { AtharPrefs, writePrefCookie } from "@/lib/prefs";
+import { AtharPrefs, getOrCreateAtharUserId, writePrefCookie } from "@/lib/prefs";
 import {
   AtharRouteState,
   buildAtharHref,
@@ -28,8 +31,14 @@ import {
 import {
   InvestigationResult,
   InvestigationSummary,
+  OfficialSourcesResponse,
   ScreenId,
+  SourceType,
   UILanguage,
+  WatchCheckReport,
+  WatchCreateParams,
+  WatchListResponse,
+  WatchRecord,
 } from "@/lib/types";
 
 interface AtharAppProps {
@@ -37,6 +46,29 @@ interface AtharAppProps {
   initialRoute?: AtharRouteState;
   initialInvestigation?: InvestigationResult | null;
   initialHistory?: InvestigationSummary[];
+  initialWatches?: WatchListResponse;
+}
+
+function resolveWatchTargetUrl(inv: InvestigationResult | null): string | null {
+  if (!inv) return null;
+  if (inv.input_type === "url" && /^https?:\/\//i.test(inv.input_text)) {
+    return inv.input_text;
+  }
+  const snapUrl = inv.snapshots.find((s) => /^https?:\/\//i.test(s.original_url))?.original_url;
+  return snapUrl ?? null;
+}
+
+function findMatchingWatch(watches: WatchRecord[], targetUrl: string | null): WatchRecord | null {
+  if (!targetUrl) return null;
+  const norm = targetUrl.trim().replace(/\/+$/, "").toLowerCase();
+  return (
+    watches.find(
+      (w) =>
+        w.status !== "unwatched" &&
+        (w.url.trim().replace(/\/+$/, "").toLowerCase() === norm ||
+          w.canonical_url.trim().replace(/\/+$/, "").toLowerCase() === norm)
+    ) ?? null
+  );
 }
 
 function toInvestigationSummary(res: InvestigationResult): InvestigationSummary {
@@ -115,10 +147,12 @@ export function AtharApp({
   initialRoute,
   initialInvestigation = null,
   initialHistory,
+  initialWatches,
 }: AtharAppProps) {
   const initialScreen: ScreenId =
     initialRoute?.screen &&
     (initialRoute.screen === "home" ||
+      initialRoute.screen === "watching" ||
       initialRoute.screen === "diagnostics" ||
       initialRoute.screen === "eval" ||
       Boolean(initialInvestigation))
@@ -133,6 +167,11 @@ export function AtharApp({
   const [screen, setScreen] = useState<ScreenId>(initialScreen);
 
   const [inputText, setInputText] = useState(initialInvestigation?.input_text ?? "");
+  const [sourceType, setSourceType] = useState<SourceType>(
+    initialInvestigation?.source_type ?? "news_article"
+  );
+  const [officialSources, setOfficialSources] = useState<OfficialSourcesResponse | null>(null);
+  const [officialSourcesLoading, setOfficialSourcesLoading] = useState(false);
   const [candidateUrlsText, setCandidateUrlsText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [accelerating, setAccelerating] = useState(false);
@@ -147,6 +186,9 @@ export function AtharApp({
   const [selectedSnapBId, setSelectedSnapBId] = useState(initialSel.snapB);
   const [selectedChangeId, setSelectedChangeId] = useState(initialSel.changeId);
   const [confirmedChangeIds, setConfirmedChangeIds] = useState<Record<string, boolean>>({});
+  const [watchList, setWatchList] = useState<WatchListResponse | null>(initialWatches ?? null);
+  const [watchLoading, setWatchLoading] = useState(false);
+  const [watchError, setWatchError] = useState("");
   const [isOffline, setIsOffline] = useState(false);
 
   const mainRef = useRef<HTMLElement>(null);
@@ -270,6 +312,90 @@ export function AtharApp({
       void loadHistory();
     }
   }, [screen, historyLoaded, loadHistory]);
+
+  const loadWatches = useCallback(async () => {
+    if (isOfflineRef.current) return;
+    setWatchLoading(true);
+    setWatchError("");
+    try {
+      const data = await atharApi.listWatches();
+      setWatchList(data);
+    } catch (err) {
+      setWatchError(err instanceof Error ? err.message : t.states.networkErrorLocalized);
+    } finally {
+      setWatchLoading(false);
+    }
+  }, [t.states.networkErrorLocalized]);
+
+  useEffect(() => {
+    // Ensure consistent per-browser watch user cookie on mount
+    getOrCreateAtharUserId();
+  }, []);
+
+  useEffect(() => {
+    if ((screen === "watching" || screen === "results" || screen === "comparison") && watchList === null) {
+      void loadWatches();
+    }
+  }, [screen, watchList, loadWatches]);
+
+  const handleSaveWatch = useCallback(
+    async (params: WatchCreateParams): Promise<WatchRecord> => {
+      const created = await atharApi.createWatch(params);
+      await loadWatches();
+      return created;
+    },
+    [loadWatches]
+  );
+
+  const handleCheckWatchNow = useCallback(
+    async (watchId: string): Promise<WatchCheckReport> => {
+      setWatchError("");
+      try {
+        const report = await atharApi.checkWatchNow(watchId);
+        await loadWatches();
+        if (
+          report.new_version_stored &&
+          activeInvestigation?.investigation_id &&
+          report.watch.investigation_id === activeInvestigation.investigation_id
+        ) {
+          const refreshed = await atharApi.getInvestigation(activeInvestigation.investigation_id);
+          setActiveInvestigation(refreshed);
+        }
+        return report;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : t.states.networkErrorLocalized;
+        setWatchError(msg);
+        throw err;
+      }
+    },
+    [activeInvestigation, loadWatches, t.states.networkErrorLocalized]
+  );
+
+  const handleToggleWatchPause = useCallback(
+    async (w: WatchRecord): Promise<void> => {
+      setWatchError("");
+      try {
+        await atharApi.updateWatch(w.watch_id, { paused: w.status !== "paused" });
+        await loadWatches();
+      } catch (err) {
+        setWatchError(err instanceof Error ? err.message : t.states.networkErrorLocalized);
+      }
+    },
+    [loadWatches, t.states.networkErrorLocalized]
+  );
+
+  const handleUnwatch = useCallback(
+    async (watchId: string): Promise<void> => {
+      setWatchError("");
+      try {
+        await atharApi.unwatchStory(watchId);
+        await loadWatches();
+      } catch (err) {
+        setWatchError(err instanceof Error ? err.message : t.states.networkErrorLocalized);
+      }
+    },
+    [loadWatches, t.states.networkErrorLocalized]
+  );
 
   const pushOrReplaceUrl = useCallback((mode: "push" | "replace", route: AtharRouteState) => {
     if (typeof window === "undefined") return;
@@ -399,6 +525,22 @@ export function AtharApp({
     return raw || t.states.networkErrorLocalized;
   };
 
+  const loadOfficialSources = useCallback(async () => {
+    setOfficialSourcesLoading(true);
+    try {
+      const res = await atharApi.getOfficialSources();
+      setOfficialSources(res);
+    } catch {
+      // keep previous state silently on offline fallback
+    } finally {
+      setOfficialSourcesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOfficialSources();
+  }, [loadOfficialSources]);
+
   const handleCancelInFlight = () => {
     requestSeqRef.current += 1;
     activeAbortRef.current?.abort();
@@ -442,6 +584,7 @@ export function AtharApp({
         {
           input_text: cleaned,
           ui_language: lang,
+          source_type: sourceType,
           max_snapshots: 6,
           candidate_urls: candidateUrls,
         },
@@ -608,15 +751,15 @@ export function AtharApp({
             </div>
 
             {/* Primary Navigation */}
-            <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:order-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:gap-2 lg:w-auto lg:order-2">
               <nav
                 aria-label="Primary navigation"
-                className="flex flex-1 lg:flex-initial items-center gap-1 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] p-1 sm:border-0 sm:bg-transparent sm:p-0 sm:gap-2 text-xs font-semibold"
+                className="flex flex-1 min-w-[235px] lg:flex-initial items-center gap-0.5 sm:gap-2 rounded-[12px] border border-[var(--border-sand)] bg-[var(--bg-surface)] p-1 sm:border-0 sm:bg-transparent sm:p-0 text-[11px] sm:text-xs font-semibold"
               >
                 <button
                   type="button"
                   onClick={() => navigateScreen("home")}
-                  className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-2.5 sm:px-3 py-1.5 transition cursor-pointer ${
+                  className={`flex-1 lg:flex-initial whitespace-nowrap min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-1.5 sm:px-3 py-1.5 transition cursor-pointer ${
                     screen === "home"
                       ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] sm:bg-transparent sm:text-[var(--text-primary)] sm:border-b-2 sm:border-[var(--color-primary)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:border-b-2 sm:border-transparent"
@@ -629,7 +772,7 @@ export function AtharApp({
                   type="button"
                   disabled={!activeInvestigation}
                   onClick={() => navigateScreen("results")}
-                  className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                  className={`flex-1 lg:flex-initial whitespace-nowrap min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-1.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                     screen === "results"
                       ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] sm:bg-transparent sm:text-[var(--text-primary)] sm:border-b-2 sm:border-[var(--color-primary)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:border-b-2 sm:border-transparent"
@@ -642,7 +785,7 @@ export function AtharApp({
                   type="button"
                   disabled={!activeInvestigation || activeInvestigation.snapshots.length < 2}
                   onClick={() => navigateScreen("comparison")}
-                  className={`flex-1 lg:flex-initial min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-2.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                  className={`flex-1 lg:flex-initial whitespace-nowrap min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-1.5 sm:px-3 py-1.5 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                     screen === "comparison"
                       ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] sm:bg-transparent sm:text-[var(--text-primary)] sm:border-b-2 sm:border-[var(--color-primary)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:border-b-2 sm:border-transparent"
@@ -653,8 +796,20 @@ export function AtharApp({
 
                 <button
                   type="button"
+                  onClick={() => navigateScreen("watching")}
+                  className={`flex-1 lg:flex-initial whitespace-nowrap min-h-[44px] sm:min-h-[40px] rounded-[9px] sm:rounded-none px-1.5 sm:px-3 py-1.5 transition cursor-pointer ${
+                    screen === "watching"
+                      ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)] sm:bg-transparent sm:text-[var(--text-primary)] sm:border-b-2 sm:border-[var(--color-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:border-b-2 sm:border-transparent"
+                  }`}
+                >
+                  {t.nav.watching}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => navigateScreen("diagnostics")}
-                  className={`hidden sm:inline-flex min-h-[40px] items-center rounded-none px-3 py-1.5 transition cursor-pointer ${
+                  className={`hidden sm:inline-flex whitespace-nowrap min-h-[40px] items-center rounded-none px-3 py-1.5 transition cursor-pointer ${
                     screen === "diagnostics"
                       ? "text-[var(--text-primary)] border-b-2 border-[var(--color-primary)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-b-2 border-transparent"
@@ -666,7 +821,7 @@ export function AtharApp({
                 <button
                   type="button"
                   onClick={() => navigateScreen("eval")}
-                  className={`hidden sm:inline-flex min-h-[40px] items-center rounded-none px-3 py-1.5 transition cursor-pointer ${
+                  className={`hidden sm:inline-flex whitespace-nowrap min-h-[40px] items-center rounded-none px-3 py-1.5 transition cursor-pointer ${
                     screen === "eval"
                       ? "text-[var(--text-primary)] border-b-2 border-[var(--color-primary)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-b-2 border-transparent"
@@ -819,6 +974,29 @@ export function AtharApp({
               </button>
               <EvalPanel lang={lang} numerals={numerals} />
             </div>
+          ) : screen === "watching" ? (
+            <WatchListPanel
+              lang={lang}
+              calendar={calendar}
+              numerals={numerals}
+              watchList={watchList}
+              loading={watchLoading}
+              errorMsg={watchError}
+              onRefresh={loadWatches}
+              onCreateWatch={handleSaveWatch}
+              onCheckNow={handleCheckWatchNow}
+              onTogglePause={handleToggleWatchPause}
+              onUnwatch={handleUnwatch}
+              onOpenInvestigation={async (invId, targetScr) => {
+                try {
+                  const full = await atharApi.getInvestigation(invId);
+                  setInputText(full.input_text);
+                  bindInvestigation(full, targetScr);
+                } catch (err) {
+                  setWatchError(err instanceof Error ? err.message : t.states.networkErrorLocalized);
+                }
+              }}
+            />
           ) : screen === "home" || !activeInvestigation ? (
             <ClaimInput
               lang={lang}
@@ -826,6 +1004,11 @@ export function AtharApp({
               numerals={numerals}
               inputText={inputText}
               setInputText={setInputText}
+              sourceType={sourceType}
+              setSourceType={setSourceType}
+              officialSources={officialSources}
+              officialSourcesLoading={officialSourcesLoading}
+              onRefreshOfficialSources={loadOfficialSources}
               candidateUrlsText={candidateUrlsText}
               setCandidateUrlsText={setCandidateUrlsText}
               isSubmitting={isSubmitting}
@@ -835,6 +1018,22 @@ export function AtharApp({
               onSelectSaved={handleSelectSaved}
               onDeleteSaved={handleDeleteSaved}
               onLaunchDemo={handleLaunchDemo}
+              onWatchUrl={async (url) => {
+                setErrorMsg("");
+                try {
+                  await handleSaveWatch({
+                    url,
+                    ui_language: lang,
+                    source_type: sourceType,
+                    interval_minutes: watchList?.default_interval_minutes ?? 30,
+                  });
+                  navigateScreen("watching");
+                } catch (err) {
+                  setErrorMsg(formatActionError(err));
+                }
+              }}
+              watchCount={watchList?.active_count ?? 0}
+              onOpenWatching={() => navigateScreen("watching")}
               isOffline={isOffline}
             />
           ) : activeInvestigation.status === "no_archives_found" ? (
@@ -897,6 +1096,39 @@ export function AtharApp({
                 }}
               />
 
+              {(activeInvestigation.source_type === "official_statistics_page" ||
+                (activeInvestigation.numeric_highlights?.length ?? 0) > 0) && (
+                <NumericRevisionHighlights
+                  highlights={activeInvestigation.numeric_highlights ?? []}
+                  lang={lang}
+                  calendar={calendar}
+                  numerals={numerals}
+                  onInspectChange={(aId, bId, chgId) => {
+                    setSelectedSnapAId(aId);
+                    setSelectedSnapBId(bId);
+                    setSelectedChangeId(chgId);
+                    navigateScreen("comparison", { a: aId, b: bId, chg: chgId });
+                  }}
+                />
+              )}
+
+              <WatchStoryControl
+                lang={lang}
+                numerals={numerals}
+                targetUrl={resolveWatchTargetUrl(activeInvestigation)}
+                title={activeInvestigation.snapshots[0]?.title || ""}
+                investigationId={activeInvestigation.investigation_id}
+                isDemo={Boolean(activeInvestigation.is_demo)}
+                existingWatch={findMatchingWatch(
+                  watchList?.watches ?? [],
+                  resolveWatchTargetUrl(activeInvestigation)
+                )}
+                activeCount={watchList?.active_count ?? 0}
+                maxPerUser={watchList?.max_per_user ?? 25}
+                onSaveWatch={handleSaveWatch}
+                onOpenWatching={() => navigateScreen("watching")}
+              />
+
               <SaduDivider compact />
               <MemoCard
                 investigation={activeInvestigation}
@@ -916,6 +1148,14 @@ export function AtharApp({
               confirmedChangeIds={confirmedChangeIds}
               onBack={() => navigateScreen("results")}
               backLabel={t.nav.results}
+              watchUrl={resolveWatchTargetUrl(activeInvestigation)}
+              existingWatch={findMatchingWatch(
+                watchList?.watches ?? [],
+                resolveWatchTargetUrl(activeInvestigation)
+              )}
+              watchActiveCount={watchList?.active_count ?? 0}
+              watchMaxPerUser={watchList?.max_per_user ?? 25}
+              onSaveWatch={handleSaveWatch}
                 onSelectChangeId={(chgId) => {
                   setSelectedChangeId(chgId);
                   if (activeInvestigation) {

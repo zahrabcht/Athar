@@ -12,6 +12,7 @@ const VALID_SCREENS = new Set<ScreenId>([
   "home",
   "results",
   "comparison",
+  "watching",
   "diagnostics",
   "eval",
 ]);

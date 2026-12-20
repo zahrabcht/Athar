@@ -26,6 +26,10 @@ class GroqNotConfiguredError(RuntimeError):
 class GroqInferenceError(RuntimeError):
     """Raised when Groq inference fails after retries or returns invalid output."""
 
+    def __init__(self, message: str, telemetry: GroqCallTelemetry | None = None) -> None:
+        super().__init__(message)
+        self.telemetry = telemetry
+
 
 def _dereference_and_strictify(node: Any, defs: dict[str, Any]) -> Any:
     """Inline $defs/$ref and enforce Groq strict JSON Schema rules recursively."""
@@ -230,7 +234,8 @@ class GroqService:
             last_error = telemetry.error_message
 
         raise GroqInferenceError(
-            f"Groq structured inference failed at stage '{stage}' on model '{model_id}': {last_error}"
+            f"Groq structured inference failed at stage '{stage}' on model '{model_id}': {last_error}",
+            telemetry=last_telemetry,
         )
 
     async def _call_with_retries(
@@ -338,6 +343,8 @@ class GroqService:
                     last_err_msg = f"Structured validation failed: {type(exc).__name__}"
                     if attempt + 1 >= max_attempts:
                         break
+                    if isinstance(exc, json.JSONDecodeError) and effective_max_tokens < 8192:
+                        effective_max_tokens = min(8192, effective_max_tokens * 2)
                     await asyncio.sleep(0.35)
 
             latency_ms = round((time.perf_counter() - total_start) * 1000.0, 2)

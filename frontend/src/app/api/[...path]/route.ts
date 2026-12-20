@@ -16,6 +16,10 @@ async function proxyRequest(
   if (contentType) headers.set("content-type", contentType);
   const accept = req.headers.get("accept");
   if (accept) headers.set("accept", accept);
+  const userIdHeader = req.headers.get("x-athar-user-id");
+  if (userIdHeader) headers.set("x-athar-user-id", userIdHeader);
+  const cookieHeader = req.headers.get("cookie");
+  if (cookieHeader) headers.set("cookie", cookieHeader);
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   const body = hasBody ? await req.arrayBuffer() : undefined;
@@ -49,5 +53,6 @@ async function proxyRequest(
 
 export const GET = proxyRequest;
 export const POST = proxyRequest;
+export const PATCH = proxyRequest;
 export const DELETE = proxyRequest;
 export const PUT = proxyRequest;

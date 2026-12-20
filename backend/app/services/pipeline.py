@@ -19,6 +19,9 @@ from app.schemas import (
     InvestigationDiagnostics,
     InvestigationResult,
     NormalizedInput,
+    OfficialSourceEntry,
+    SourceType,
+    StatisticalChangeHighlight,
 )
 from app.security import FetchError, SSRFError, redact_secrets, validate_public_url
 from app.services.arabic_nlp import detect_language
@@ -27,13 +30,23 @@ from app.services.diff_engine import (
     classify_candidate_with_groq,
     classify_candidates_batch_with_groq,
     detect_deterministic_changes,
+    deterministic_classify_fallback,
     has_correction_notice,
 )
 from app.services.evidence_verifier import verify_and_build_changes
 from app.services.extractor import extract_article_snapshot
-from app.services.groq_client import GroqNotConfiguredError, GroqService
+from app.services.groq_client import GroqInferenceError, GroqNotConfiguredError, GroqService
 from app.services.matching import build_version_graph
 from app.services.memo_generator import generate_editor_memo_with_groq
+from app.services.official_sources import (
+    OfficialSourceNotListedError,
+    find_official_source_by_url,
+    require_official_source_listed,
+)
+from app.services.official_stats import (
+    attach_verified_ids_to_highlights,
+    diff_official_stat_figures,
+)
 
 
 def _is_url_input(text: str) -> bool:
@@ -116,9 +129,26 @@ async def run_investigation_pipeline(
 
     raw_input = req.input_text.strip()
     is_url = _is_url_input(raw_input)
+    effective_source_type: SourceType = req.source_type
+    official_entry: OfficialSourceEntry | None = None
+
     if is_url:
         # Enforce SSRF check upfront before any LLM or network work
         validate_public_url(raw_input, resolve_dns=True)
+        if req.source_type == "official_statistics_page":
+            official_entry = require_official_source_listed(raw_input, settings=cfg)
+        else:
+            matched_official = find_official_source_by_url(raw_input, settings=cfg)
+            if matched_official is not None:
+                effective_source_type = "official_statistics_page"
+                official_entry = matched_official
+    elif req.source_type == "official_statistics_page":
+        listed_urls = [u.strip() for u in req.candidate_urls if u.strip()]
+        if not listed_urls:
+            raise OfficialSourceNotListedError(
+                "Please select or supply a URL listed in cases/official_sources.json for 'official statistics page' mode."
+            )
+        official_entry = require_official_source_listed(listed_urls[0], settings=cfg)
 
     # Stage 1: Input Understanding (Groq Primary Model)
     normalized_input, stage1_tel = await _understand_input_with_groq(req, groq_service, cfg)
@@ -199,6 +229,8 @@ async def run_investigation_pipeline(
             status="no_archives_found",
             input_text=raw_input,
             input_type=normalized_input.input_type,
+            source_type=effective_source_type,
+            official_source=official_entry,
             ui_language=req.ui_language,
             normalized_input=normalized_input,
             captures=[],
@@ -211,12 +243,19 @@ async def run_investigation_pipeline(
     # Stage 3: Retrieve Capture HTML & Extract Structured Article Content
     semaphore = asyncio.Semaphore(3)
 
+    default_unit = official_entry.default_unit if official_entry else ""
+
     async def _fetch_and_extract(cap: CaptureRecord) -> ExtractedSnapshot | None:
         async with semaphore:
             try:
                 html, note = await archive_service.fetch_capture_html(cap)
-                snap = extract_article_snapshot(html, cap)
-                if snap.word_count < 8 and not snap.title:
+                snap = extract_article_snapshot(
+                    html,
+                    cap,
+                    source_type=effective_source_type,
+                    default_unit=default_unit,
+                )
+                if snap.word_count < 8 and not snap.title and not snap.stat_figures:
                     discovery_notes.append(f"Capture {cap.capture_timestamp} yielded empty content.")
                     return None
                 return snap
@@ -248,6 +287,8 @@ async def run_investigation_pipeline(
             status="no_archives_found",
             input_text=raw_input,
             input_type=normalized_input.input_type,
+            source_type=effective_source_type,
+            official_source=official_entry,
             ui_language=req.ui_language,
             normalized_input=normalized_input,
             captures=captures,
@@ -269,11 +310,24 @@ async def run_investigation_pipeline(
 
     # Stage 5a: Deterministic Diff across chronological version-graph edges
     all_candidates: list[DeterministicChangeCandidate] = []
+    raw_highlights: list[StatisticalChangeHighlight] = []
+    stat_seen_keys: set[tuple[str, str, str, str]] = set()
+
     for i in range(len(ordered_valid) - 1):
         snap_a = ordered_valid[i]
         snap_b = ordered_valid[i + 1]
+        if effective_source_type == "official_statistics_page":
+            pair_hl, stat_cands = diff_official_stat_figures(snap_a, snap_b)
+            raw_highlights.extend(pair_hl)
+            for sc in stat_cands:
+                stat_seen_keys.add((sc.snapshot_a_id, sc.snapshot_b_id, sc.before_text, sc.after_text))
+                all_candidates.append(sc)
+
         cands = detect_deterministic_changes(snap_a, snap_b, max_candidates=12)
-        all_candidates.extend(cands)
+        for tc in cands:
+            key = (tc.snapshot_a_id, tc.snapshot_b_id, tc.before_text, tc.after_text)
+            if key not in stat_seen_keys:
+                all_candidates.append(tc)
 
     # Prioritize high-signal deterministic diffs and cap LLM calls cleanly
     priority_order = {
@@ -286,14 +340,24 @@ async def run_investigation_pipeline(
         "addition": 6,
         "sentence_replace": 7,
     }
-    all_candidates.sort(key=lambda c: priority_order.get(c.deterministic_kind, 9))
-    all_candidates = all_candidates[:10]
+    all_candidates.sort(
+        key=lambda c: (
+            0 if c.location_kind in {"table", "headline_figure"} else 1,
+            priority_order.get(c.deterministic_kind, 9),
+        )
+    )
+    cand_limit = 20 if effective_source_type == "official_statistics_page" else 10
+    all_candidates = all_candidates[:cand_limit]
 
     # Stage 5b: Classify pre-detected deterministic diffs in a single batched Groq call
     classifications: dict[str, GroqChangeClassificationSchema] = {}
     if all_candidates:
         notice_map = {
-            c.candidate_id: has_correction_notice(snapshots_by_id[c.snapshot_b_id].body_text)
+            c.candidate_id: (
+                c.revision_label == "correction"
+                if effective_source_type == "official_statistics_page" and c.location_kind in {"table", "headline_figure"}
+                else has_correction_notice(snapshots_by_id[c.snapshot_b_id].body_text)
+            )
             for c in all_candidates
         }
         try:
@@ -305,7 +369,40 @@ async def run_investigation_pipeline(
             )
             telemetries.append(batch_tel)
         except Exception as exc:
-            discovery_notes.append(f"Groq batch classification warning: {type(exc).__name__}")
+            if isinstance(exc, GroqInferenceError) and exc.telemetry is not None:
+                telemetries.append(exc.telemetry)
+            detail = redact_secrets(str(exc), [cfg.groq_api_key])[:180]
+            discovery_notes.append(
+                f"Groq batch classification warning ({type(exc).__name__}): {detail}"
+            )
+            is_rate_limit = "RateLimitError" in detail or "HTTP 429" in detail
+            # Retry once in smaller 5-item batches for payload/validation failures (skip on 429 rate limits)
+            if not is_rate_limit and len(all_candidates) > 5:
+                for chunk_start in range(0, len(all_candidates), 5):
+                    chunk = all_candidates[chunk_start : chunk_start + 5]
+                    try:
+                        sub_cls, sub_tel = await classify_candidates_batch_with_groq(
+                            chunk,
+                            notice_by_candidate=notice_map,
+                            groq_service=groq_service,
+                            settings=cfg,
+                        )
+                        classifications.update(sub_cls)
+                        telemetries.append(sub_tel)
+                    except Exception as sub_exc:
+                        if isinstance(sub_exc, GroqInferenceError) and sub_exc.telemetry is not None:
+                            telemetries.append(sub_exc.telemetry)
+                        discovery_notes.append(
+                            f"Groq chunk classification fallback used ({type(sub_exc).__name__})."
+                        )
+
+        # Ensure no pre-detected deterministic candidate is dropped solely due to an omitted batch ID
+        for cand in all_candidates:
+            if cand.candidate_id not in classifications:
+                classifications[cand.candidate_id] = deterministic_classify_fallback(
+                    cand,
+                    snap_b_has_notice=notice_map[cand.candidate_id],
+                )
 
     # Stage 5c: 6-step Evidence Verifier (including Groq secondary audit)
     verified_changes, possible_changes, failures, audit_tels = await verify_and_build_changes(
@@ -317,6 +414,9 @@ async def run_investigation_pipeline(
         settings=cfg,
     )
     telemetries.extend(audit_tels)
+    linked_highlights = attach_verified_ids_to_highlights(
+        raw_highlights, verified_changes + possible_changes
+    )
 
     # Stage 6: Editor Memo (strictly grounded in verified changes)
     memo, memo_tel = await generate_editor_memo_with_groq(
@@ -351,6 +451,8 @@ async def run_investigation_pipeline(
         status=status,
         input_text=raw_input,
         input_type=normalized_input.input_type,
+        source_type=effective_source_type,
+        official_source=official_entry,
         ui_language=req.ui_language,
         normalized_input=normalized_input,
         captures=captures,
@@ -358,6 +460,7 @@ async def run_investigation_pipeline(
         version_graph=version_graph,
         verified_changes=verified_changes,
         possible_changes=possible_changes,
+        numeric_highlights=linked_highlights,
         memo=memo,
         diagnostics=diagnostics,
     )

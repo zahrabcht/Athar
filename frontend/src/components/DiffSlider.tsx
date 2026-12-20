@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, CheckCircle2, Columns2, ExternalLink, MoveHorizontal } from "lucide-react";
+import { ArrowLeft, Bell, Check, CheckCircle2, Columns2, ExternalLink, MoveHorizontal } from "lucide-react";
 import { SaduBackdrop, SaduDivider, SaduEdgeTrim } from "@/components/SaduPatterns";
+import { WatchSetupForm } from "@/components/WatchModal";
 import {
   CalendarSystem,
   dictionaries,
@@ -14,10 +15,13 @@ import {
   InvestigationResult,
   UILanguage,
   VerifiedChange,
+  WatchCreateParams,
+  WatchRecord,
   WordDiffToken,
 } from "@/lib/types";
 import { ChangeChip } from "./ChangeChip";
 import { ConfidenceBadge, VerificationGateStrip } from "./ConfidenceBadge";
+import { NumericRevisionHighlights, RevisionStatusChip } from "./NumericRevisionHighlights";
 
 interface DiffSliderProps {
   investigation: InvestigationResult;
@@ -33,6 +37,11 @@ interface DiffSliderProps {
   onToggleConfirm: (changeId: string) => void;
   onBack?: () => void;
   backLabel?: string;
+  watchUrl?: string | null;
+  existingWatch?: WatchRecord | null;
+  watchActiveCount?: number;
+  watchMaxPerUser?: number;
+  onSaveWatch?: (params: WatchCreateParams) => Promise<WatchRecord>;
 }
 
 function detectScriptDir(text: string): "rtl" | "ltr" {
@@ -217,11 +226,17 @@ export function DiffSlider({
   onToggleConfirm,
   onBack,
   backLabel,
+  watchUrl = null,
+  existingWatch = null,
+  watchActiveCount = 0,
+  watchMaxPerUser = 25,
+  onSaveWatch,
 }: DiffSliderProps) {
   const t = dictionaries[lang];
   const [viewMode, setViewMode] = useState<"side" | "slider">("side");
   const [sliderPct, setSliderPct] = useState<number>(50);
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [watchDrawerOpen, setWatchDrawerOpen] = useState(false);
 
   const allChanges = useMemo(
     () => [...investigation.verified_changes, ...investigation.possible_changes],
@@ -255,6 +270,15 @@ export function DiffSlider({
   const activeChange: VerifiedChange | undefined =
     pairChanges.find((c) => c.change_id === selectedChangeId) || pairChanges[0];
 
+  const pairNumericHighlights = useMemo(() => {
+    const allHl = investigation.numeric_highlights ?? [];
+    return allHl.filter(
+      (h) =>
+        (!selectedSnapAId || h.source_snapshot_a === selectedSnapAId) &&
+        (!selectedSnapBId || h.source_snapshot_b === selectedSnapBId)
+    );
+  }, [investigation.numeric_highlights, selectedSnapAId, selectedSnapBId]);
+
   return (
     <section aria-label={t.comparison.title} className="space-y-2.5 sm:space-y-5">
       {/* Section Heading Landmark + Compact Back Action */}
@@ -269,17 +293,52 @@ export function DiffSlider({
           </h2>
         </div>
 
-        {onBack && backLabel && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
-            <span>{backLabel}</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {watchUrl && onSaveWatch && !investigation.is_demo && (
+            <button
+              type="button"
+              aria-expanded={watchDrawerOpen}
+              onClick={() => setWatchDrawerOpen((v) => !v)}
+              className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                existingWatch
+                  ? "border-[var(--color-primary)]/50 bg-[var(--color-primary-soft)] text-[var(--color-primary)]"
+                  : "border-[var(--color-gold)]/70 bg-[var(--color-gold-soft)] text-[var(--text-primary)] hover:border-[var(--color-primary)]"
+              }`}
+            >
+              <Bell className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{existingWatch ? t.watch.watchingStory : t.watch.watchStory}</span>
+            </button>
+          )}
+
+          {onBack && backLabel && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[var(--border-sand)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--color-primary)] transition cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              <span>{backLabel}</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {watchDrawerOpen && watchUrl && onSaveWatch && !investigation.is_demo && (
+        <WatchSetupForm
+          lang={lang}
+          numerals={numerals}
+          initialUrl={watchUrl}
+          initialTitle={investigation.snapshots[0]?.title || ""}
+          investigationId={investigation.investigation_id}
+          lockUrl
+          existingWatch={existingWatch}
+          activeCount={watchActiveCount}
+          maxPerUser={watchMaxPerUser}
+          onSubmit={onSaveWatch}
+          onCancel={() => setWatchDrawerOpen(false)}
+          onSuccess={() => setWatchDrawerOpen(false)}
+        />
+      )}
 
       {/* Toolbar: Snapshot selector + Mode toggle */}
       <div className="athar-card relative flex flex-wrap items-center justify-between gap-2 sm:gap-3 overflow-hidden p-2.5 sm:p-4">
@@ -399,6 +458,18 @@ export function DiffSlider({
         </div>
       )}
 
+      {/* Highlighted Quantitative Revisions in Tables & Headline Figures for this pair */}
+      {pairNumericHighlights.length > 0 && (
+        <NumericRevisionHighlights
+          highlights={pairNumericHighlights}
+          lang={lang}
+          calendar={calendar}
+          numerals={numerals}
+          compact
+          onInspectChange={(_aId, _bId, chgId) => onSelectChangeId(chgId)}
+        />
+      )}
+
       {!activeChange ? (
         allChanges.length === 0 ? (
           <div className="athar-card relative overflow-hidden p-8 text-center text-sm text-[var(--text-secondary)]">
@@ -516,6 +587,13 @@ export function DiffSlider({
               <div className="flex items-center justify-between gap-2 sm:gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                   <ChangeChip type={activeChange.change_type} lang={lang} />
+                  {(investigation.source_type === "official_statistics_page" ||
+                    (activeChange.revision_label && activeChange.revision_label !== "changed")) && (
+                    <RevisionStatusChip
+                      label={activeChange.revision_label ?? "changed"}
+                      lang={lang}
+                    />
+                  )}
                   <ConfidenceBadge
                     score={activeChange.evidence_quality.computed_score}
                     status={activeChange.verification_status}

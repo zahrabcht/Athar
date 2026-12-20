@@ -7,6 +7,7 @@ import re
 import socket
 import time
 from collections import defaultdict, deque
+from dataclasses import dataclass
 from threading import Lock
 from typing import Iterable
 from urllib.parse import urljoin, urlparse
@@ -45,6 +46,16 @@ class SSRFError(Exception):
 
 class FetchError(RuntimeError):
     """Raised when an external HTTP fetch fails safely."""
+
+
+@dataclass(frozen=True)
+class ConditionalFetchResponse:
+    """Structured response returned by conditional_fetch_bytes for polite watch polling."""
+
+    status_code: int
+    body: bytes
+    final_url: str
+    headers: dict[str, str]
 
 
 def redact_secrets(text: str, extra_secrets: Iterable[str] = ()) -> str:
@@ -143,16 +154,51 @@ def validate_public_url(url: str, *, resolve_dns: bool = True) -> str:
     return candidate
 
 
-async def safe_fetch_bytes(
+def validate_watch_url(
+    url: str,
+    *,
+    resolve_dns: bool = True,
+    allow_local_test_targets: bool = False,
+) -> str:
+    """Validate watched URL against SSRF rules.
+
+    By default (production), strictly delegates to `validate_public_url`.
+    Only when `allow_local_test_targets=True` (explicit test harness config, never production defaults)
+    are loopback `127.0.0.1` / `localhost` targets on ephemeral HTTP ports permitted while still rejecting
+    unsafe schemes, embedded credentials, non-loopback private networks, and cloud metadata endpoints.
+    """
+    if not allow_local_test_targets:
+        return validate_public_url(url, resolve_dns=resolve_dns)
+
+    candidate = (url or "").strip()
+    if not candidate or len(candidate) > 2048:
+        raise SSRFError("Invalid or overly long URL.")
+    parsed = urlparse(candidate)
+    scheme = parsed.scheme.lower()
+    if scheme not in ALLOWED_SCHEMES:
+        raise SSRFError(f"Unsupported URL scheme '{scheme}'. Only http and https are permitted.")
+    if parsed.username or parsed.password:
+        raise SSRFError("URLs containing embedded credentials are not permitted.")
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if hostname in {"127.0.0.1", "localhost", "::1"}:
+        return candidate
+    return validate_public_url(url, resolve_dns=resolve_dns)
+
+
+async def _safe_fetch_raw(
     url: str,
     *,
     headers: dict[str, str] | None = None,
     timeout: httpx.Timeout = DEFAULT_TIMEOUT,
     max_bytes: int = MAX_DOWNLOAD_BYTES,
     client: httpx.AsyncClient | None = None,
-) -> tuple[bytes, str, int, dict[str, str]]:
-    """Fetch URL safely with SSRF validation on every redirect hop and strict size cap."""
-    current_url = validate_public_url(url, resolve_dns=True)
+    allow_local_test_targets: bool = False,
+    raise_for_http_error: bool = True,
+) -> ConditionalFetchResponse:
+    """Internal shared fetch implementation enforcing per-hop SSRF validation and byte limits."""
+    current_url = validate_watch_url(
+        url, resolve_dns=True, allow_local_test_targets=allow_local_test_targets
+    )
     request_headers = {
         "User-Agent": "ATHAR-AI-Journalism-Research/1.0 (+https://github.com/athar-ai; investigative-archive-client)",
         "Accept": "text/html,application/xhtml+xml,application/json,text/plain;q=0.9,*/*;q=0.8",
@@ -165,7 +211,11 @@ async def safe_fetch_bytes(
 
     try:
         for hop in range(MAX_REDIRECTS + 1):
-            validate_public_url(current_url, resolve_dns=True)
+            validate_watch_url(
+                current_url,
+                resolve_dns=True,
+                allow_local_test_targets=allow_local_test_targets,
+            )
             async with client.stream("GET", current_url, headers=request_headers) as response:
                 if response.status_code in {301, 302, 303, 307, 308}:
                     location = response.headers.get("location")
@@ -174,12 +224,24 @@ async def safe_fetch_bytes(
                     if hop >= MAX_REDIRECTS:
                         raise FetchError("Exceeded maximum safe redirect hops.")
                     next_url = urljoin(current_url, location)
-                    validate_public_url(next_url, resolve_dns=True)
+                    validate_watch_url(
+                        next_url,
+                        resolve_dns=True,
+                        allow_local_test_targets=allow_local_test_targets,
+                    )
                     current_url = next_url
                     continue
 
-                if response.status_code >= 400:
+                if raise_for_http_error and response.status_code >= 400:
                     raise FetchError(f"Remote host returned HTTP {response.status_code}.")
+
+                if response.status_code == 304:
+                    return ConditionalFetchResponse(
+                        status_code=304,
+                        body=b"",
+                        final_url=str(response.url),
+                        headers={k.lower(): v for k, v in response.headers.items()},
+                    )
 
                 content_length = response.headers.get("content-length")
                 if content_length and content_length.isdigit() and int(content_length) > max_bytes:
@@ -195,7 +257,12 @@ async def safe_fetch_bytes(
                         raise FetchError(f"Response exceeded safety limit of {max_bytes} bytes.")
                     chunks.append(chunk)
 
-                return b"".join(chunks), str(response.url), response.status_code, dict(response.headers)
+                return ConditionalFetchResponse(
+                    status_code=response.status_code,
+                    body=b"".join(chunks),
+                    final_url=str(response.url),
+                    headers={k.lower(): v for k, v in response.headers.items()},
+                )
 
         raise FetchError("Too many redirects while fetching URL.")
     except SSRFError:
@@ -207,6 +274,56 @@ async def safe_fetch_bytes(
     finally:
         if owns_client:
             await client.aclose()
+
+
+async def safe_fetch_bytes(
+    url: str,
+    *,
+    headers: dict[str, str] | None = None,
+    timeout: httpx.Timeout = DEFAULT_TIMEOUT,
+    max_bytes: int = MAX_DOWNLOAD_BYTES,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[bytes, str, int, dict[str, str]]:
+    """Fetch URL safely with SSRF validation on every redirect hop and strict size cap."""
+    res = await _safe_fetch_raw(
+        url,
+        headers=headers,
+        timeout=timeout,
+        max_bytes=max_bytes,
+        client=client,
+        allow_local_test_targets=False,
+        raise_for_http_error=True,
+    )
+    return res.body, res.final_url, res.status_code, res.headers
+
+
+async def conditional_fetch_bytes(
+    url: str,
+    *,
+    if_none_match: str = "",
+    if_modified_since: str = "",
+    headers: dict[str, str] | None = None,
+    timeout: httpx.Timeout = DEFAULT_TIMEOUT,
+    max_bytes: int = MAX_DOWNLOAD_BYTES,
+    client: httpx.AsyncClient | None = None,
+    allow_local_test_targets: bool = False,
+) -> ConditionalFetchResponse:
+    """Fetch a watched URL with HTTP conditional cache headers and structured HTTP status handling."""
+    req_headers = dict(headers or {})
+    if if_none_match.strip():
+        req_headers["If-None-Match"] = if_none_match.strip()
+    if if_modified_since.strip():
+        req_headers["If-Modified-Since"] = if_modified_since.strip()
+
+    return await _safe_fetch_raw(
+        url,
+        headers=req_headers,
+        timeout=timeout,
+        max_bytes=max_bytes,
+        client=client,
+        allow_local_test_targets=allow_local_test_targets,
+        raise_for_http_error=False,
+    )
 
 
 def sanitize_html_fragment(html: str) -> str:

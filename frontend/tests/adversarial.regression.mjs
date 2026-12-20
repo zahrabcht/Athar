@@ -159,7 +159,7 @@ async function run() {
     await client.setInput("أ".repeat(12500));
     await sleep(150);
     const overLimitBlocked = await client.ev(
-      "Array.from(document.querySelectorAll('button')).find(b => /Verify now/.test(b.innerText))?.disabled && /12,000/.test(document.body.innerText)"
+      "Array.from(document.querySelectorAll('button')).find(b => /Verify now|تحقق الآن/.test(b.innerText))?.disabled && /12,000|١٢٬٠٠٠/.test(document.body.innerText)"
     );
     assert.equal(overLimitBlocked, true, "12,500 chars must be softly blocked with limit notice");
 
@@ -173,10 +173,10 @@ async function run() {
     await client.setInput(claim5k);
     await sleep(200);
     const verifyEnabled5k = await client.ev(
-      "!Array.from(document.querySelectorAll('button')).find(b => /Verify now/.test(b.innerText))?.disabled"
+      "!Array.from(document.querySelectorAll('button')).find(b => /Verify now|تحقق الآن/.test(b.innerText))?.disabled"
     );
     assert.equal(verifyEnabled5k, true, "5,000-char claim must be enabled");
-    await client.ev("Array.from(document.querySelectorAll('button')).find(b => /Verify now/.test(b.innerText))?.click()");
+    await client.ev("Array.from(document.querySelectorAll('button')).find(b => /Verify now|تحقق الآن/.test(b.innerText))?.click()");
     await sleep(2200);
     const alertAfter5k = await client.ev("document.querySelector('[role=\"alert\"]')?.innerText || ''");
     assert.equal(alertAfter5k.includes("422"), false, "5,000-char Arabic claim must NOT fail with 422");
@@ -185,7 +185,7 @@ async function run() {
     // Ensure back on Home cleanly (wait or click New check/Cancel)
     await client.ev("Array.from(document.querySelectorAll('button')).find(b => /Cancel check|إلغاء الفحص/.test(b.innerText))?.click()");
     await sleep(200);
-    await client.ev("Array.from(document.querySelectorAll('nav button')).find(b => b.innerText.includes('Check'))?.click()");
+    await client.ev("Array.from(document.querySelectorAll('nav button')).find(b => /Check|تحقّق/.test(b.innerText))?.click()");
     await sleep(250);
 
     // 3) Stale live archive probe race condition fixed via AbortController

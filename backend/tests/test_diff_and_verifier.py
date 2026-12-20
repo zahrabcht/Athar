@@ -94,3 +94,25 @@ def test_deterministic_diff_and_evidence_verification_passes_and_drops_fabricate
 
     assert len(failures) == 1
     assert failures[0].candidate_id == "cand_fake_001"
+
+
+def test_groq_inference_error_preserves_failed_telemetry() -> None:
+    from app.schemas import GroqCallTelemetry
+    from app.services.groq_client import GroqInferenceError
+
+    tel = GroqCallTelemetry(
+        stage="diff_classification_batch",
+        model="openai/gpt-oss-20b",
+        structured_mode="json_schema_strict",
+        latency_ms=123.4,
+        prompt_tokens=0,
+        completion_tokens=0,
+        total_tokens=0,
+        retries=2,
+        success=False,
+        error_message="HTTP 429: rate limit",
+    )
+    err = GroqInferenceError("failed batch", telemetry=tel)
+    assert err.telemetry is tel
+    assert err.telemetry.success is False
+    assert "429" in err.telemetry.error_message

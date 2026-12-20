@@ -102,6 +102,46 @@ class Settings:
     rate_limit_per_min: int
     enable_semantic_embeddings: bool
 
+    # Watch scheduler & politeness settings
+    watch_default_interval_minutes: int = 30
+    watch_max_per_user: int = 25
+    watch_domain_min_interval_seconds: int = 30
+    watch_domain_max_per_hour: int = 20
+    watch_scheduler_enabled: bool = True
+    watch_scheduler_poll_seconds: int = 30
+    allow_local_watch_targets: bool = False
+    public_base_url: str = "http://127.0.0.1:3000"
+    official_sources_path: Path = _PROJECT_ROOT / "cases" / "official_sources.json"
+
+    # Optional Email (SMTP) delivery settings
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_use_tls: bool = True
+
+    # Optional WhatsApp delivery settings (twilio | meta_cloud)
+    whatsapp_provider: str = ""
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = ""
+    whatsapp_access_token: str = ""
+    whatsapp_phone_number_id: str = ""
+
+    @property
+    def email_configured(self) -> bool:
+        return bool(self.smtp_host.strip() and (self.smtp_from.strip() or self.smtp_username.strip()))
+
+    @property
+    def whatsapp_configured(self) -> bool:
+        prov = self.whatsapp_provider.strip().lower()
+        if prov == "twilio":
+            return bool(self.twilio_account_sid and self.twilio_auth_token and self.twilio_whatsapp_from)
+        if prov == "meta_cloud":
+            return bool(self.whatsapp_access_token and self.whatsapp_phone_number_id)
+        return False
+
     @property
     def groq_configured(self) -> bool:
         key = self.groq_api_key.strip()
@@ -143,6 +183,16 @@ def _resolve_db_path(raw: str | None) -> Path:
     return p
 
 
+def _resolve_official_sources_path(raw: str | None) -> Path:
+    default_path = _PROJECT_ROOT / "cases" / "official_sources.json"
+    if not raw or not raw.strip():
+        return default_path
+    p = Path(raw.strip())
+    if not p.is_absolute():
+        p = (_PROJECT_ROOT / p).resolve()
+    return p
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Load and cache runtime settings from environment variables."""
@@ -175,6 +225,39 @@ def get_settings() -> Settings:
         enable_semantic_embeddings=_parse_bool(
             os.getenv("ATHAR_ENABLE_SEMANTIC_EMBEDDINGS"), default=False
         ),
+        watch_default_interval_minutes=_parse_int(
+            os.getenv("ATHAR_WATCH_DEFAULT_INTERVAL_MINUTES"), default=30, minimum=1, maximum=10080
+        ),
+        watch_max_per_user=_parse_int(
+            os.getenv("ATHAR_WATCH_MAX_PER_USER"), default=25, minimum=1, maximum=100
+        ),
+        watch_domain_min_interval_seconds=_parse_int(
+            os.getenv("ATHAR_WATCH_DOMAIN_MIN_INTERVAL_SECONDS"), default=30, minimum=0, maximum=3600
+        ),
+        watch_domain_max_per_hour=_parse_int(
+            os.getenv("ATHAR_WATCH_DOMAIN_MAX_PER_HOUR"), default=20, minimum=1, maximum=500
+        ),
+        watch_scheduler_enabled=_parse_bool(
+            os.getenv("ATHAR_WATCH_SCHEDULER_ENABLED"), default=True
+        ),
+        watch_scheduler_poll_seconds=_parse_int(
+            os.getenv("ATHAR_WATCH_SCHEDULER_POLL_SECONDS"), default=30, minimum=2, maximum=3600
+        ),
+        allow_local_watch_targets=False,
+        public_base_url=(os.getenv("ATHAR_PUBLIC_BASE_URL", "http://127.0.0.1:3000").strip() or "http://127.0.0.1:3000").rstrip("/"),
+        official_sources_path=_resolve_official_sources_path(os.getenv("ATHAR_OFFICIAL_SOURCES_PATH")),
+        smtp_host=os.getenv("SMTP_HOST", "").strip(),
+        smtp_port=_parse_int(os.getenv("SMTP_PORT"), default=587, minimum=1, maximum=65535),
+        smtp_username=os.getenv("SMTP_USERNAME", "").strip(),
+        smtp_password=os.getenv("SMTP_PASSWORD", "").strip(),
+        smtp_from=os.getenv("SMTP_FROM", "").strip(),
+        smtp_use_tls=_parse_bool(os.getenv("SMTP_USE_TLS"), default=True),
+        whatsapp_provider=os.getenv("WHATSAPP_PROVIDER", "").strip().lower(),
+        twilio_account_sid=os.getenv("TWILIO_ACCOUNT_SID", "").strip(),
+        twilio_auth_token=os.getenv("TWILIO_AUTH_TOKEN", "").strip(),
+        twilio_whatsapp_from=os.getenv("TWILIO_WHATSAPP_FROM", "").strip(),
+        whatsapp_access_token=os.getenv("WHATSAPP_ACCESS_TOKEN", "").strip(),
+        whatsapp_phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID", "").strip(),
     )
 
 

@@ -405,6 +405,10 @@ async def verify_and_build_changes(
             evidence_quality=quality,
             word_diff_tokens=cand.word_diff_tokens,
             deterministic_signals=signals,
+            location_kind=cand.location_kind,
+            revision_label=cand.revision_label,
+            revision_evidence=cand.revision_evidence,
+            unit=cand.unit,
         )
 
         if status == "VERIFIED CHANGE":

@@ -1,5 +1,75 @@
+export type SourceType = "news_article" | "official_statistics_page";
+export type RevisionLabel = "changed" | "revision" | "correction";
+
+export interface OfficialSourceEntry {
+  id: string;
+  url: string;
+  canonical_url: string;
+  label: string;
+  label_ar: string;
+  authority: string;
+  authority_ar: string;
+  default_unit: string;
+  tags: string[];
+  notes: string;
+}
+
+export interface OfficialSourcesResponse {
+  sources: OfficialSourceEntry[];
+  registry_path: string;
+  exists: boolean;
+  count: number;
+  warnings: string[];
+}
+
+export interface StatFigure {
+  figure_id: string;
+  location_kind: "table" | "headline_figure";
+  metric_label: string;
+  column_label: string;
+  table_title: string;
+  raw_value: string;
+  numeric_value: number;
+  unit: string;
+  reference_date: string;
+  footnote_markers: string[];
+  local_note: string;
+  context_excerpt: string;
+  char_start: number;
+  char_end: number;
+}
+
+export interface StatisticalChangeHighlight {
+  change_id: string;
+  linked_verified_change_id: string;
+  location_kind: "table" | "headline_figure";
+  metric_label: string;
+  column_label: string;
+  table_title: string;
+  before_value: string;
+  after_value: string;
+  before_numeric: number;
+  after_numeric: number;
+  delta_absolute: number | null;
+  delta_percent: number | null;
+  unit: string;
+  date_before: string;
+  date_after: string;
+  reference_period: string;
+  capture_timestamp_a: string;
+  capture_timestamp_b: string;
+  archive_url_a: string;
+  archive_url_b: string;
+  source_snapshot_a: string;
+  source_snapshot_b: string;
+  before_excerpt: string;
+  after_excerpt: string;
+  revision_label: RevisionLabel;
+  revision_evidence: string;
+}
+
 export type UILanguage = "en" | "ar";
-export type ScreenId = "home" | "results" | "comparison" | "eval" | "diagnostics";
+export type ScreenId = "home" | "results" | "comparison" | "watching" | "eval" | "diagnostics";
 export type WorkspaceTab = "check" | "trace" | "compare" | "eval" | "diagnostics";
 
 export type ChangeType =
@@ -43,7 +113,7 @@ export interface CaptureRecord {
   status_code: string;
   mime_type: string;
   digest: string;
-  source_provider: "wayback_cdx" | "memento" | "live_url" | "configured_search";
+  source_provider: "wayback_cdx" | "memento" | "live_url" | "configured_search" | "watch_poll";
 }
 
 export interface ExtractedSnapshot {
@@ -66,6 +136,9 @@ export interface ExtractedSnapshot {
   word_count: number;
   extraction_method: string;
   extraction_warnings: string[];
+  source_type?: SourceType;
+  stat_figures?: StatFigure[];
+  explicit_notices?: string[];
 }
 
 export interface VersionGraphEdge {
@@ -125,6 +198,10 @@ export interface VerifiedChange {
   evidence_quality: EvidenceQualityBreakdown;
   word_diff_tokens: WordDiffToken[];
   deterministic_signals: string[];
+  location_kind?: "text" | "table" | "headline_figure";
+  revision_label?: RevisionLabel;
+  revision_evidence?: string;
+  unit?: string;
 }
 
 export interface EditorMemo {
@@ -187,6 +264,8 @@ export interface InvestigationResult {
   status: "completed" | "no_archives_found" | "partial_evidence" | "failed";
   input_text: string;
   input_type: "url" | "claim";
+  source_type?: SourceType;
+  official_source?: OfficialSourceEntry | null;
   ui_language: UILanguage;
   normalized_input: NormalizedInput;
   captures: CaptureRecord[];
@@ -194,6 +273,7 @@ export interface InvestigationResult {
   version_graph: VersionGraph | null;
   verified_changes: VerifiedChange[];
   possible_changes: VerifiedChange[];
+  numeric_highlights?: StatisticalChangeHighlight[];
   memo: EditorMemo | null;
   diagnostics: InvestigationDiagnostics;
   empty_state_message_en: string;
@@ -207,9 +287,12 @@ export interface InvestigationSummary {
   status: string;
   input_text: string;
   input_type: "url" | "claim";
+  source_type?: SourceType;
+  official_source_label?: string;
   input_language: string;
   snapshot_count: number;
   verified_change_count: number;
+  numeric_highlight_count?: number;
   title_preview: string;
 }
 
@@ -286,4 +369,141 @@ export interface EvalReport {
   groq_api_success_rate: number;
   case_results: EvalCaseResult[];
   markdown_report: string;
+}
+
+export type WatchStatus =
+  | "watching"
+  | "changed"
+  | "cosmetic_only"
+  | "offline"
+  | "error"
+  | "deleted"
+  | "blocked_robots"
+  | "paused"
+  | "unwatched";
+
+export interface WatchCreateParams {
+  url: string;
+  title?: string;
+  investigation_id?: string | null;
+  interval_minutes?: number;
+  ui_language?: UILanguage;
+  notify_email?: boolean;
+  email_address?: string;
+  notify_whatsapp?: boolean;
+  whatsapp_number?: string;
+  include_cosmetic?: boolean;
+  source_type?: SourceType;
+}
+
+export interface WatchUpdateParams {
+  interval_minutes?: number;
+  notify_email?: boolean;
+  email_address?: string;
+  notify_whatsapp?: boolean;
+  whatsapp_number?: string;
+  include_cosmetic?: boolean;
+  paused?: boolean;
+}
+
+export interface WatchNotificationRecord {
+  notification_id: string;
+  watch_id: string;
+  channel: "email" | "whatsapp";
+  recipient: string;
+  delivery_status: "sent" | "recorded_provider_unconfigured" | "failed";
+  subject: string;
+  message_text: string;
+  comparison_url: string;
+  unwatch_url: string;
+  change_ids: string[];
+  created_at: string;
+  error_detail: string;
+}
+
+export interface WatchRecord {
+  watch_id: string;
+  user_id: string;
+  url: string;
+  canonical_url: string;
+  domain: string;
+  title: string;
+  investigation_id: string | null;
+  source_type?: SourceType;
+  ui_language: UILanguage;
+  status: WatchStatus;
+  interval_minutes: number;
+  notify_email: boolean;
+  email_address: string;
+  notify_whatsapp: boolean;
+  whatsapp_number: string;
+  include_cosmetic: boolean;
+  change_count: number;
+  cosmetic_change_count: number;
+  cosmetic_noise_filtered_count: number;
+  version_count: number;
+  consecutive_errors: number;
+  last_error: string;
+  last_http_status: number | null;
+  last_text_hash: string;
+  last_raw_hash: string;
+  last_etag: string;
+  last_modified: string;
+  cache_control: string;
+  retry_after_until: string | null;
+  last_checked_at: string | null;
+  last_changed_at: string | null;
+  next_check_at: string | null;
+  unwatch_token: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WatchListResponse {
+  watches: WatchRecord[];
+  active_count: number;
+  max_per_user: number;
+  default_interval_minutes: number;
+  scheduler_enabled: boolean;
+  email_provider_configured: boolean;
+  whatsapp_provider_configured: boolean;
+}
+
+export interface WatchCheckReport {
+  watch: WatchRecord;
+  outcome:
+    | "baseline_captured"
+    | "unchanged"
+    | "not_modified"
+    | "cosmetic_filtered"
+    | "typo_or_cosmetic_suppressed"
+    | "changed"
+    | "offline"
+    | "error"
+    | "deleted"
+    | "blocked_robots"
+    | "deferred_rate_limit";
+  new_version_stored: boolean;
+  new_verified_changes: VerifiedChange[];
+  cosmetic_changes: VerifiedChange[];
+  notifications_dispatched: WatchNotificationRecord[];
+  notes: string[];
+}
+
+export interface ShareCardMeta {
+  investigation_id: string;
+  lang: UILanguage;
+  version_history_label: string;
+  title: string;
+  source: string;
+  changed_count: number;
+  changed_label: string;
+  date_range: string;
+  before_excerpt: string;
+  after_excerpt: string;
+  share_url: string;
+  card_url: string;
+  og_url: string;
+  alt_text: string;
+  is_demo: boolean;
 }

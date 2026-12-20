@@ -10,8 +10,12 @@ import trafilatura
 from bs4 import BeautifulSoup
 from readability import Document
 
-from app.schemas import CaptureRecord, ExtractedSnapshot
+from app.schemas import CaptureRecord, ExtractedSnapshot, SourceType
 from app.services.arabic_nlp import detect_language, normalize_arabic_for_matching
+from app.services.official_stats import (
+    extract_official_statistics_from_html,
+    merge_stat_figures_into_body,
+)
 
 _WAYBACK_TOOLBAR_RE = re.compile(
     r"<!-- BEGIN WAYBACK TOOLBAR INSERT -->.*?<!-- END WAYBACK TOOLBAR INSERT -->",
@@ -184,7 +188,13 @@ def _clean_extracted_text(text: str) -> str:
     return _MULTI_NEWLINE_RE.sub("\n\n", joined).strip()
 
 
-def extract_article_snapshot(html: str, capture: CaptureRecord) -> ExtractedSnapshot:
+def extract_article_snapshot(
+    html: str,
+    capture: CaptureRecord,
+    *,
+    source_type: SourceType = "news_article",
+    default_unit: str = "",
+) -> ExtractedSnapshot:
     """Extract clean article text, dates, provenance, and normalized Arabic/English matching forms."""
     cleaned_html = _strip_wayback_wrappers(html)
     warnings: list[str] = []
@@ -284,6 +294,18 @@ def extract_article_snapshot(html: str, capture: CaptureRecord) -> ExtractedSnap
         if lines and normalize_arabic_for_matching(lines[0]) == normalize_arabic_for_matching(title):
             body_text = "\n".join(lines[1:]).strip()
 
+    stat_figures = []
+    explicit_notices: list[str] = []
+    if source_type == "official_statistics_page":
+        fallback_dt = modification_date or publication_date or capture.capture_iso[:10]
+        stat_figures, explicit_notices = extract_official_statistics_from_html(
+            cleaned_html,
+            title=title,
+            default_unit=default_unit,
+            fallback_date=fallback_dt,
+        )
+        body_text, stat_figures = merge_stat_figures_into_body(body_text, stat_figures)
+
     normalized_body = normalize_arabic_for_matching(body_text)
     simhash_hex = compute_simhash_hex(normalized_body or normalize_arabic_for_matching(title))
     lang = detect_language(f"{title}\n{body_text}")
@@ -308,4 +330,7 @@ def extract_article_snapshot(html: str, capture: CaptureRecord) -> ExtractedSnap
         word_count=len(body_text.split()),
         extraction_method=extraction_method,
         extraction_warnings=warnings,
+        source_type=source_type,
+        stat_figures=stat_figures,
+        explicit_notices=explicit_notices,
     )
